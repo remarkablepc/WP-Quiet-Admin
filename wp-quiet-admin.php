@@ -3,7 +3,7 @@
  * Plugin Name:       WP Quiet Admin
  * Plugin URI:        https://wordpress.org/plugins/wp-quiet-admin/
  * Description:       Intelligently silences noisy admin notices and groups them by priority into a clean, dedicated notification hub with snooze and pass-through controls.
- * Version:           1.0.18
+ * Version:           1.0.19
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            RemarkablePC
@@ -29,7 +29,7 @@ if ( defined( 'WP_QUIET_ADMIN_VERSION' ) || class_exists( 'WP_Quiet_Admin', fals
 }
 
 // Define Plugin Constants
-defined( 'WP_QUIET_ADMIN_VERSION' ) || define( 'WP_QUIET_ADMIN_VERSION', '1.0.18' );
+defined( 'WP_QUIET_ADMIN_VERSION' ) || define( 'WP_QUIET_ADMIN_VERSION', '1.0.19' );
 defined( 'WP_QUIET_ADMIN_FILE' ) || define( 'WP_QUIET_ADMIN_FILE', __FILE__ );
 defined( 'WP_QUIET_ADMIN_DIR' ) || define( 'WP_QUIET_ADMIN_DIR', plugin_dir_path( __FILE__ ) );
 defined( 'WP_QUIET_ADMIN_URL' ) || define( 'WP_QUIET_ADMIN_URL', plugin_dir_url( __FILE__ ) );
@@ -41,6 +41,7 @@ require_once WP_QUIET_ADMIN_DIR . 'includes/class-settings.php';
 require_once WP_QUIET_ADMIN_DIR . 'includes/class-notice-manager.php';
 require_once WP_QUIET_ADMIN_DIR . 'includes/class-admin-bar.php';
 require_once WP_QUIET_ADMIN_DIR . 'includes/class-admin-page.php';
+require_once WP_QUIET_ADMIN_DIR . 'includes/class-updater.php';
 
 if ( ! class_exists( 'WP_Quiet_Admin', false ) ) {
 /**
@@ -91,6 +92,13 @@ final class WP_Quiet_Admin {
 	public $admin_page;
 
 	/**
+	 * Updater instance.
+	 *
+	 * @var WP_Quiet_Admin_Updater
+	 */
+	public $updater;
+
+	/**
 	 * Main WP_Quiet_Admin Instance.
 	 *
 	 * @return WP_Quiet_Admin
@@ -119,6 +127,7 @@ final class WP_Quiet_Admin {
 		$this->notice_manager = new WP_Quiet_Admin_Notice_Manager( $this->settings, $this->classifier );
 		$this->admin_bar      = new WP_Quiet_Admin_Admin_Bar( $this->settings, $this->notice_manager );
 		$this->admin_page     = new WP_Quiet_Admin_Admin_Page( $this->settings, $this->notice_manager );
+		$this->updater        = new WP_Quiet_Admin_Updater( $this->settings );
 	}
 
 	/**
@@ -213,8 +222,39 @@ final class WP_Quiet_Admin {
 	 */
 	public function add_plugin_row_meta( $links, $file ) {
 		if ( WP_QUIET_ADMIN_BASENAME === $file ) {
-			$sponsor_link = '<a href="' . esc_url( 'https://github.com/sponsors/remarkablepc?utm_source=wp-quiet-admin&utm_medium=plugin-row-meta' ) . '" target="_blank" rel="noopener noreferrer" style="color: #ea4aaa; font-weight: 600;"><span class="dashicons dashicons-heart" style="font-size: 14px; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px;"></span>' . esc_html__( 'Sponsor on GitHub', 'wp-quiet-admin' ) . '</a>';
-			$paypal_link  = '<a href="' . esc_url( 'https://www.paypal.com/ncp/payment/EKH76RTYHH24S' ) . '" target="_blank" rel="noopener noreferrer" style="color: #0070ba; font-weight: 600;"><span class="dashicons dashicons-money-alt" style="font-size: 14px; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px;"></span>' . esc_html__( 'Donate via PayPal / Venmo', 'wp-quiet-admin' ) . '</a>';
+			// Check if update is available from GitHub
+			if ( isset( $this->updater ) && $this->updater instanceof WP_Quiet_Admin_Updater ) {
+				$update = $this->updater->is_update_available();
+				if ( $update && ! empty( $update['version'] ) ) {
+					$details_url = add_query_arg(
+						array(
+							'tab'       => 'plugin-information',
+							'plugin'    => 'wp-quiet-admin',
+							'TB_iframe' => 'true',
+							'width'     => '600',
+							'height'    => '500',
+						),
+						self_admin_url( 'plugin-install.php' )
+					);
+
+					$update_url = wp_nonce_url(
+						self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . urlencode( WP_QUIET_ADMIN_BASENAME ) ),
+						'upgrade-plugin_' . WP_QUIET_ADMIN_BASENAME
+					);
+
+					$update_html = '<span style="display:inline-flex;align-items:center;gap:4px;background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:4px;font-weight:600;font-size:12px;border:1px solid #bae6fd;">' .
+						'<span class="dashicons dashicons-update" style="font-size:14px;width:14px;height:14px;line-height:14px;"></span> ' .
+						sprintf( esc_html__( 'v%s Available', 'wp-quiet-admin' ), esc_html( $update['version'] ) ) .
+						'</span> ' .
+						'<a href="' . esc_url( $details_url ) . '" class="thickbox open-plugin-details-modal" aria-label="' . esc_attr__( 'View release notes', 'wp-quiet-admin' ) . '" style="font-weight:600;color:#0284c7;">' . esc_html__( 'View Notes', 'wp-quiet-admin' ) . '</a> | ' .
+						'<a href="' . esc_url( $update_url ) . '" class="update-link" aria-label="' . esc_attr__( 'Update WP Quiet Admin now', 'wp-quiet-admin' ) . '" style="font-weight:700;color:#059669;">' . esc_html__( 'Update Now', 'wp-quiet-admin' ) . '</a>';
+
+					array_unshift( $links, $update_html );
+				}
+			}
+
+			$sponsor_link = '<a href="' . esc_url( 'https://github.com/sponsors/remarkablepc?utm_source=wp-quiet-admin&utm_medium=plugin-row-meta&utm_campaign=sponsor' ) . '" target="_blank" rel="noopener noreferrer" style="color: #ea4aaa; font-weight: 600;"><span class="dashicons dashicons-heart" style="font-size: 14px; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px;"></span>' . esc_html__( 'Sponsor on GitHub', 'wp-quiet-admin' ) . '</a>';
+			$paypal_link  = '<a href="' . esc_url( 'https://www.paypal.com/ncp/payment/EKH76RTYHH24S?utm_source=wp-quiet-admin&utm_medium=plugin-row-meta&utm_campaign=donate' ) . '" target="_blank" rel="noopener noreferrer" style="color: #0070ba; font-weight: 600;"><span class="dashicons dashicons-money-alt" style="font-size: 14px; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px;"></span>' . esc_html__( 'Donate via PayPal / Venmo', 'wp-quiet-admin' ) . '</a>';
 
 			$links[] = $sponsor_link;
 			$links[] = $paypal_link;

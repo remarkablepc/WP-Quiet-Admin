@@ -198,6 +198,8 @@ class WP_Quiet_Admin_Admin_Page {
 			$new_settings['passthrough_high']           = ! empty( $_POST['passthrough_high'] );
 			$new_settings['passthrough_core']           = ! empty( $_POST['passthrough_core'] );
 			$new_settings['passthrough_sync_dismiss']   = ! empty( $_POST['passthrough_sync_dismiss'] );
+			$new_settings['check_github_updates']       = ! empty( $_POST['check_github_updates'] );
+			$new_settings['auto_update']                = ! empty( $_POST['auto_update'] );
 			$new_settings['show_admin_bar']             = ! empty( $_POST['show_admin_bar'] );
 			$new_settings['retention_days']             = isset( $_POST['retention_days'] ) ? absint( $_POST['retention_days'] ) : 7;
 			$new_settings['audit_retention_days']       = isset( $_POST['audit_retention_days'] ) ? absint( $_POST['audit_retention_days'] ) : 30;
@@ -357,6 +359,11 @@ class WP_Quiet_Admin_Admin_Page {
 			<?php if ( ! empty( $_GET['audit_cleared'] ) ) : ?>
 				<div class="notice notice-success is-dismissible">
 					<p><?php esc_html_e( 'User action audit trail cleared successfully.', 'wp-quiet-admin' ); ?></p>
+				</div>
+			<?php endif; ?>
+			<?php if ( ! empty( $_GET['updates_checked'] ) ) : ?>
+				<div class="notice notice-success is-dismissible">
+					<p><?php esc_html_e( 'Checked GitHub releases successfully. Any available updates are now shown inline.', 'wp-quiet-admin' ); ?></p>
 				</div>
 			<?php endif; ?>
 			<?php if ( ! empty( $_GET['qa_error'] ) ) : 
@@ -739,6 +746,46 @@ class WP_Quiet_Admin_Admin_Page {
 				</a>
 			</div>
 		</div>
+
+		<?php
+		// Check if WP Quiet Admin itself has a GitHub release available
+		$wpqa_instance = function_exists( 'wp_quiet_admin' ) ? wp_quiet_admin() : null;
+		if ( $wpqa_instance && isset( $wpqa_instance->updater ) && $wpqa_instance->updater instanceof WP_Quiet_Admin_Updater ) {
+			$available_update = $wpqa_instance->updater->is_update_available();
+			if ( $available_update && ! empty( $available_update['version'] ) ) {
+				$upgrade_url = wp_nonce_url(
+					self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . urlencode( WP_QUIET_ADMIN_BASENAME ) ),
+					'upgrade-plugin_' . WP_QUIET_ADMIN_BASENAME
+				);
+				?>
+				<div class="qa-safety-banner is-active" style="background:#f0f9ff;border-left-color:#0284c7;margin-bottom:20px;">
+					<div class="qa-safety-icon" style="color:#0284c7;">
+						<span class="dashicons dashicons-update"></span>
+					</div>
+					<div class="qa-safety-text">
+						<strong style="color:#0369a1;">
+							<?php echo sprintf( esc_html__( 'WP Quiet Admin v%s is available!', 'wp-quiet-admin' ), esc_html( $available_update['version'] ) ); ?>
+						</strong>
+						<p>
+							<?php echo sprintf( esc_html__( 'A new release is ready on GitHub. You are running v%s.', 'wp-quiet-admin' ), esc_html( WP_QUIET_ADMIN_VERSION ) ); ?>
+							<?php if ( ! empty( $available_update['name'] ) && $available_update['name'] !== $available_update['version'] ) : ?>
+								&mdash; <em><?php echo esc_html( $available_update['name'] ); ?></em>
+							<?php endif; ?>
+						</p>
+					</div>
+					<div class="qa-safety-action" style="display:flex;gap:8px;align-items:center;">
+						<a href="<?php echo esc_url( $available_update['html_url'] ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small">
+							<span class="dashicons dashicons-external" style="vertical-align:middle;margin-right:2px;"></span> <?php esc_html_e( 'View Release Notes', 'wp-quiet-admin' ); ?>
+						</a>
+						<a href="<?php echo esc_url( $upgrade_url ); ?>" class="button button-primary button-small" style="background:#0284c7;border-color:#0284c7;">
+							<span class="dashicons dashicons-download" style="vertical-align:middle;margin-right:2px;"></span> <?php esc_html_e( 'Update Now', 'wp-quiet-admin' ); ?>
+						</a>
+					</div>
+				</div>
+				<?php
+			}
+		}
+		?>
 
 		<!-- Sub-Filter Bar inside WordPress Tab -->
 		<div class="qa-wp-subfilter-bar">
@@ -1351,6 +1398,30 @@ class WP_Quiet_Admin_Admin_Page {
 							</td>
 						</tr>
 						<tr>
+							<th scope="row"><?php esc_html_e( 'GitHub Release Updates', 'wp-quiet-admin' ); ?></th>
+							<td>
+								<label>
+									<input type="checkbox" name="check_github_updates" value="1" <?php checked( ! empty( $settings['check_github_updates'] ) ); ?> />
+									<strong><?php esc_html_e( 'Check GitHub for WP Quiet Admin releases (Quiet / Inline)', 'wp-quiet-admin' ); ?></strong>
+								</label>
+								<p class="description">
+									<?php esc_html_e( 'Checks GitHub releases on a lightweight 12-hour transient. When an update is available, displays a quiet inline link on the Plugins info line and under WordPress Core & Updates—without disrupting your dashboard with intrusive full-screen yellow banners.', 'wp-quiet-admin' ); ?>
+								</p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Automatic Background Updates', 'wp-quiet-admin' ); ?></th>
+							<td>
+								<label>
+									<input type="checkbox" name="auto_update" value="1" <?php checked( ! empty( $settings['auto_update'] ) ); ?> />
+									<strong><?php esc_html_e( 'Enable automatic background updates for WP Quiet Admin', 'wp-quiet-admin' ); ?></strong>
+								</label>
+								<p class="description">
+									<?php esc_html_e( 'Integrates directly into WordPress Core\'s auto-update system (WP-Cron). When a new GitHub release is tagged, WordPress automatically updates WP Quiet Admin in the background.', 'wp-quiet-admin' ); ?>
+								</p>
+							</td>
+						</tr>
+						<tr>
 							<th scope="row"><?php esc_html_e( 'Admin Toolbar Badge', 'wp-quiet-admin' ); ?></th>
 							<td>
 								<label>
@@ -1390,10 +1461,13 @@ class WP_Quiet_Admin_Admin_Page {
 						</tr>
 					</table>
 
-					<div class="qa-card-actions">
+					<div class="qa-card-actions" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
 						<button type="submit" name="qa_save_section" value="general" class="button button-primary button-large qa-btn-save-section">
 							<span class="dashicons dashicons-saved"></span> <?php esc_html_e( 'Save Urgency & Pass-Through Rules', 'wp-quiet-admin' ); ?>
 						</button>
+						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wpqa_check_updates' ), 'wpqa_check_updates_action', 'wpqa_check_updates_nonce' ) ); ?>" class="button button-secondary" title="<?php esc_attr_e( 'Check GitHub for new WP Quiet Admin releases immediately', 'wp-quiet-admin' ); ?>">
+							<span class="dashicons dashicons-update" style="vertical-align: middle; margin-right: 4px;"></span> <?php esc_html_e( 'Check GitHub for Updates Now', 'wp-quiet-admin' ); ?>
+						</a>
 					</div>
 				</div>
 			</div>

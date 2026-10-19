@@ -4,7 +4,7 @@ Tags: admin notices, quiet admin, notice manager, snooze notices, clean admin, d
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.13
+Stable tag: 1.0.19
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,6 +119,13 @@ Peer-to-peer discussions, questions, and feature ideas are hosted on our GitHub 
 * Feature: Export & Import Configuration tool allowing instant backup and cross-site migration of "Show in Admin" pass-through rules and "Mute Everywhere" blacklists via JSON.
 * Feature: Super Admin / Chief Administrator Purge Governance toggle locking permanent notice clearing and archive purging to Network Super Admins (Multisite) or Chief Administrators with user deletion rights (Single Site).
 * Security: Gated AJAX handlers and UI purge buttons with visual lock indicators and contextual permission tooltips.
+
+= 1.0.19 =
+* Feature: GitHub Release Integration. Seamlessly checks GitHub releases for updates with 12-hour transient caching.
+* UX: Suppresses disruptive full-width yellow update banners on the Plugins screen, replacing them with a quiet inline update notification on the plugin info line.
+* Feature: Automatic background updates toggle integrated with WordPress Core's native auto-update engine (WP-Cron).
+* UI: Quiet update alert banner inside WordPress Core & Updates tab with release notes modal.
+* Enhancement: Added UTM campaign tracking parameters to PayPal and GitHub Sponsors support links.
 
 = 1.0.8 =
 * Feature: Added dedicated "Snoozed" tab immediately before the Archive tab, separating active sleeper notices with wake-up countdowns from dismissed history.
