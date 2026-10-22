@@ -4,7 +4,7 @@ Tags: admin notices, quiet admin, notice manager, snooze notices, clean admin, d
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.19
+Stable tag: 1.0.20
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -96,6 +96,11 @@ Peer-to-peer discussions, questions, and feature ideas are hosted on our GitHub 
 
 == Changelog ==
 
+= 1.0.20 =
+* Fix: Resolved plugin activation fatal error by ensuring standard archive folder hierarchy with UNIX forward slashes in release packages.
+* Hardening: Guarded site_transient_update_plugins filter against empty or malformed transient structures to protect WordPress update checks.
+* Hardening: Added array type-safety guards to plugin_row_meta and action_links hooks.
+* Reliability: Added transient failure caching for GitHub release checks to prevent blocking API timeouts when rate-limited.
 = 1.0.13 =
 * Fix: Resolved a fatal parse error (unclosed brace) in the notice classifier that prevented activation on some sites.
 

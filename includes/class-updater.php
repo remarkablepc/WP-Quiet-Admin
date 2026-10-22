@@ -66,8 +66,8 @@ class WP_Quiet_Admin_Updater {
 
 		if ( ! $force_refresh ) {
 			$cached = get_site_transient( self::TRANSIENT_KEY );
-			if ( false !== $cached && is_array( $cached ) ) {
-				return $cached;
+			if ( false !== $cached ) {
+				return ( 'no_update' === $cached || empty( $cached['version'] ) ) ? false : $cached;
 			}
 		}
 
@@ -81,11 +81,14 @@ class WP_Quiet_Admin_Updater {
 		) );
 
 		if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
+			// Cache error response for 15 minutes to prevent blocking HTTP timeouts on repeated page loads
+			set_site_transient( self::TRANSIENT_KEY, 'no_update', 900 );
 			return false;
 		}
 
 		$body = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( ! is_array( $body ) || empty( $body['tag_name'] ) ) {
+			set_site_transient( self::TRANSIENT_KEY, 'no_update', 900 );
 			return false;
 		}
 
@@ -147,8 +150,15 @@ class WP_Quiet_Admin_Updater {
 	 * @return object
 	 */
 	public function filter_update_plugins( $transient ) {
-		if ( ! is_object( $transient ) ) {
-			$transient = new \stdClass();
+		if ( empty( $transient ) || ! is_object( $transient ) ) {
+			return $transient;
+		}
+
+		if ( ! isset( $transient->response ) || ! is_array( $transient->response ) ) {
+			$transient->response = array();
+		}
+		if ( ! isset( $transient->no_update ) || ! is_array( $transient->no_update ) ) {
+			$transient->no_update = array();
 		}
 
 		$update = $this->is_update_available();
@@ -245,8 +255,13 @@ class WP_Quiet_Admin_Updater {
 			return $result;
 		}
 
+		if ( ! $wp_filesystem ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			WP_Filesystem();
+		}
+
 		$proper_destination = WP_PLUGIN_DIR . '/wp-quiet-admin';
-		if ( isset( $result['destination'] ) && $result['destination'] !== $proper_destination ) {
+		if ( $wp_filesystem && isset( $result['destination'] ) && $result['destination'] !== $proper_destination ) {
 			$wp_filesystem->move( $result['destination'], $proper_destination );
 			$result['destination'] = $proper_destination;
 		}

@@ -3,7 +3,7 @@
  * Plugin Name:       WP Quiet Admin
  * Plugin URI:        https://wordpress.org/plugins/wp-quiet-admin/
  * Description:       Intelligently silences noisy admin notices and groups them by priority into a clean, dedicated notification hub with snooze and pass-through controls.
- * Version:           1.0.19
+ * Version:           1.0.20
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            RemarkablePC
@@ -29,7 +29,7 @@ if ( defined( 'WP_QUIET_ADMIN_VERSION' ) || class_exists( 'WP_Quiet_Admin', fals
 }
 
 // Define Plugin Constants
-defined( 'WP_QUIET_ADMIN_VERSION' ) || define( 'WP_QUIET_ADMIN_VERSION', '1.0.19' );
+defined( 'WP_QUIET_ADMIN_VERSION' ) || define( 'WP_QUIET_ADMIN_VERSION', '1.0.20' );
 defined( 'WP_QUIET_ADMIN_FILE' ) || define( 'WP_QUIET_ADMIN_FILE', __FILE__ );
 defined( 'WP_QUIET_ADMIN_DIR' ) || define( 'WP_QUIET_ADMIN_DIR', plugin_dir_path( __FILE__ ) );
 defined( 'WP_QUIET_ADMIN_URL' ) || define( 'WP_QUIET_ADMIN_URL', plugin_dir_url( __FILE__ ) );
@@ -210,7 +210,7 @@ final class WP_Quiet_Admin {
 			'<a href="' . esc_url( admin_url( 'index.php?page=wp-quiet-admin' ) ) . '">' . __( 'Notice Hub', 'wp-quiet-admin' ) . '</a>',
 			'<a href="' . esc_url( admin_url( 'index.php?page=wp-quiet-admin&tab=settings' ) ) . '">' . __( 'Settings', 'wp-quiet-admin' ) . '</a>',
 		);
-		return array_merge( $custom_links, $links );
+		return array_merge( $custom_links, (array) $links );
 	}
 
 	/**
@@ -221,11 +221,12 @@ final class WP_Quiet_Admin {
 	 * @return string[]
 	 */
 	public function add_plugin_row_meta( $links, $file ) {
+		$links = is_array( $links ) ? $links : (array) $links;
 		if ( WP_QUIET_ADMIN_BASENAME === $file ) {
 			// Check if update is available from GitHub
 			if ( isset( $this->updater ) && $this->updater instanceof WP_Quiet_Admin_Updater ) {
 				$update = $this->updater->is_update_available();
-				if ( $update && ! empty( $update['version'] ) ) {
+				if ( $update && is_array( $update ) && ! empty( $update['version'] ) ) {
 					$details_url = add_query_arg(
 						array(
 							'tab'       => 'plugin-information',

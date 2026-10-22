@@ -752,7 +752,7 @@ class WP_Quiet_Admin_Admin_Page {
 		$wpqa_instance = function_exists( 'wp_quiet_admin' ) ? wp_quiet_admin() : null;
 		if ( $wpqa_instance && isset( $wpqa_instance->updater ) && $wpqa_instance->updater instanceof WP_Quiet_Admin_Updater ) {
 			$available_update = $wpqa_instance->updater->is_update_available();
-			if ( $available_update && ! empty( $available_update['version'] ) ) {
+			if ( $available_update && is_array( $available_update ) && ! empty( $available_update['version'] ) ) {
 				$upgrade_url = wp_nonce_url(
 					self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . urlencode( WP_QUIET_ADMIN_BASENAME ) ),
 					'upgrade-plugin_' . WP_QUIET_ADMIN_BASENAME
