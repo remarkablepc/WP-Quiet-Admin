@@ -311,6 +311,20 @@ class WP_Quiet_Admin_Notice_Manager {
 
 		// Known high-frequency plugin identifiers, acronyms, and class prefixes dictionary
 		$known_signatures = array(
+			'elementor'                    => array( 'elementor', 'e-notice' ),
+			'elementor-pro'                => array( 'elementor-pro' ),
+			'wordpress-seo'                => array( 'yoast', 'wpseo' ),
+			'seo-by-rank-math'             => array( 'rank-math', 'rank_math' ),
+			'wpforms-lite'                 => array( 'wpforms' ),
+			'wpforms'                      => array( 'wpforms' ),
+			'optinmonster'                 => array( 'optinmonster', 'omapi' ),
+			'google-analytics-for-wordpress' => array( 'monsterinsights' ),
+			'wordfence'                    => array( 'wordfence', 'wf-notice' ),
+			'updraftplus'                  => array( 'updraftplus', 'updraft' ),
+			'duplicator'                   => array( 'duplicator', 'dup-notice' ),
+			'jetpack'                      => array( 'jetpack', 'jp-notice' ),
+			'all-in-one-seo-pack'          => array( 'aioseo' ),
+			'woocommerce'                  => array( 'woocommerce', 'wc-admin' ),
 			'litespeed-cache'              => array( 'litespeed', 'lscwp', 'litespeed_icon', 'lscwp_' ),
 			'all-in-one-wp-migration'      => array( 'ai1wm', 'servmask' ),
 			'contact-form-7'               => array( 'wpcf7', 'wpcf7-', 'wpcf7_' ),

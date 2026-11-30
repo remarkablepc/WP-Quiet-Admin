@@ -38,7 +38,7 @@ class WP_Quiet_Admin_Classifier {
 		'/\b(upgrade\s+to\s+pro|get\s+pro|buy\s+pro|go\s+pro|upgrade\s+now|purchase\s+a\s+license|unlock\s+all\s+features|premium\s+version|unlock\s+pro|pro\s+features|pro\s+addon|get\s+premium)\b/i',
 		
 		// Sales, discounts & coupons
-		'/\b(black\s+friday|cyber\s+monday|halloween\s+sale|holiday\s+sale|special\s+discount|\d+%\s+off|coupon\s+code|limited\s+time\s+offer|pricing\s+plans|summer\s+sale)\b/i',
+		'/\b(black\s+friday|cyber\s+monday|bfcm|flash\s+sale|anniversary\s+sale|birthday\s+sale|spring\s+sale|winter\s+sale|new\s+year\s+sale|halloween\s+sale|holiday\s+sale|special\s+discount|exclusive\s+deal|exclusive\s+offer|huge\s+discount|massive\s+discount|save\s+big|save\s+up\s+to|\d+%\s+off|coupon\s+code|promo\s+code|discount\s+code|limited\s+time\s+offer|limited[\s-]time\s+deal|pricing\s+plans|summer\s+sale|claim\s+your\s+discount|grab\s+the\s+deal)\b/i',
 		
 		// Marketing, Newsletter, Social & Telemetry
 		'/\b(opt[\s-]in|subscribe\s+to\s+our\s+newsletter|join\s+our\s+community|follow\s+us\s+on|like\s+us\s+on|join\s+our\s+facebook|telegram\s+channel|discord\s+server)\b/i',

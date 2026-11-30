@@ -41,3 +41,6 @@ if ( is_multisite() ) {
 		delete_option( $option_name );
 	}
 }
+
+// Clear cached GitHub update transient.
+delete_site_transient( 'wpqa_github_latest_release' );

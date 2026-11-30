@@ -4,7 +4,7 @@ Tags: admin notices, quiet admin, notice manager, snooze notices, clean admin, d
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.20
+Stable tag: 1.0.21
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,12 @@ Peer-to-peer discussions, questions, and feature ideas are hosted on our GitHub 
 7. Dedicated Rules & Settings panel for Show in Admin, Mute Everywhere, and pass-through configuration.
 
 == Changelog ==
+
+= 1.0.21 =
+* Fix: Synchronized pass-through notice dismissal AJAX action (`wp_quiet_admin_dismiss`) and live toolbar/sidebar badge counter updates when closing pass-through notices on standard admin screens.
+* Enhancement: Expanded promotional & seasonal sale heuristic patterns (BFCM, Flash Sales, Anniversary/Birthday sales, promo codes) to catch aggressive seasonal billboards even when disguised with `notice-error` or `notice-warning` classes.
+* Enhancement: Expanded signature dictionary for top high-frequency WordPress plugins (Elementor, Yoast SEO, Rank Math, WPForms, OptinMonster, MonsterInsights, Wordfence, UpdraftPlus, Duplicator, Jetpack, AIOSEO, WooCommerce).
+* Cleanup: Added GitHub release transient cleanup to `uninstall.php`.
 
 = 1.0.20 =
 * Fix: Resolved plugin activation fatal error by ensuring standard archive folder hierarchy with UNIX forward slashes in release packages.

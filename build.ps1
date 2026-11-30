@@ -117,11 +117,11 @@ Write-Host "Copied $zipName to $downloadsZip" -ForegroundColor Green
 # 7. Git & GitHub Release (if requested)
 if ($Publish) {
     git add -A
-    $commitMsg = "v${Version}: Fix activation fatal error and harden release archive structure"
+    $commitMsg = if ($Notes) { "v${Version}: $Notes" } else { "v${Version}: Release package and hardening" }
     git commit -m $commitMsg
     git push origin main
 
-    $relNotes = if ($Notes) { $Notes } else { "Release v${Version}: Resolves plugin activation fatal error by ensuring standard archive folder hierarchy with UNIX forward slashes in release packages; hardens update transient injection and guards plugin row meta hooks." }
+    $relNotes = if ($Notes) { $Notes } else { "Release v${Version}: Hardened promotional classifier heuristics, fixed pass-through dismissal sync AJAX handler, expanded plugin source detection dictionary, and verified clean release archive." }
     & gh release create "v$Version" $zipPath --title "v$Version" --notes $relNotes
     Write-Host "GitHub release v$Version created and published!" -ForegroundColor Green
 }

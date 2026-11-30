@@ -1200,11 +1200,16 @@
 				url: wpQuietAdminData.ajaxUrl,
 				type: 'POST',
 				data: {
-					action: 'wp_quiet_admin_dismiss_notice',
+					action: 'wp_quiet_admin_dismiss',
 					nonce: wpQuietAdminData.nonce,
 					notice_id: noticeId
 				},
-				timeout: 5000
+				timeout: 5000,
+				success: function (response) {
+					if (response && response.success && response.data && response.data.counts) {
+						updateBadgeCounters(response.data.counts);
+					}
+				}
 			});
 		});
 	}
