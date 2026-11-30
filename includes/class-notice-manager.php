@@ -51,6 +51,13 @@ class WP_Quiet_Admin_Notice_Manager {
 	protected $buffer_level = 0;
 
 	/**
+	 * Header buffer level tracking.
+	 *
+	 * @var int
+	 */
+	protected $header_buffer_level = 0;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param WP_Quiet_Admin_Settings   $settings
@@ -136,17 +143,19 @@ class WP_Quiet_Admin_Notice_Manager {
 	 */
 	public function start_header_buffer() {
 		ob_start();
+		$this->header_buffer_level++;
 	}
 
 	/**
 	 * End output buffering for in_admin_header, capturing only notice/promo blocks.
 	 */
 	public function end_header_buffer() {
-		if ( ob_get_level() <= 0 ) {
+		if ( $this->header_buffer_level <= 0 || ob_get_level() <= 0 ) {
 			return;
 		}
 
 		$raw_html = ob_get_clean();
+		$this->header_buffer_level--;
 		if ( empty( trim( $raw_html ) ) ) {
 			return;
 		}
@@ -165,7 +174,8 @@ class WP_Quiet_Admin_Notice_Manager {
 
 			$source         = $this->detect_plugin_source( $block, $installed_plugins );
 			$classification = $this->classifier->classify( $block, $source );
-			$is_notice_el   = (bool) preg_match( '/\b(notice|updated|update-nag|error|promo|upsell|banner)\b/i', $block );
+			// Only match notice/promo/upsell/banner in HTML class attributes, not arbitrary body text.
+			$is_notice_el   = (bool) preg_match( '/\bclass=["\'][^"\']*\b(notice|updated|update-nag|error|promo|upsell|banner)\b/i', $block );
 
 			if ( WP_Quiet_Admin_Classifier::PRIORITY_LOW === $classification['priority'] || $is_notice_el ) {
 				$notice_html .= $block;

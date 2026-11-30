@@ -1239,18 +1239,21 @@
 		}
 
 		var selector = [
-			'.notice:not(.inline):not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])',
+			'.notice:not(.inline):not(.hidden):not(.settings-error):not([data-qa-notice-id]):not([data-qa-captured])',
 			'.update-nag:not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])',
-			'.updated:not(.inline):not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])',
-			'.error:not(.inline):not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])'
+			'.updated:not(.inline):not(.hidden):not(.settings-error):not([data-qa-notice-id]):not([data-qa-captured])',
+			'.error:not(.inline):not(.hidden):not(.settings-error):not([data-qa-notice-id]):not([data-qa-captured])'
 		].join(',');
 
 		function captureElement(el) {
 			if (!el || el.getAttribute('data-qa-captured') || el.getAttribute('data-qa-notice-id')) {
 				return;
 			}
-			// Skip notices inside core help/screen-meta, editors, or our own UI
-			if (el.closest('#screen-meta, #contextual-help-wrap, .wp-quiet-admin-wrap, .block-editor, .components-notice')) {
+			// Skip core settings feedback, help/screen-meta, editors, modals, tables, and our own UI
+			if (el.id === 'setting-error-settings_updated' || el.id === 'message' && el.classList.contains('updated')) {
+				return;
+			}
+			if (el.closest('#screen-meta, #contextual-help-wrap, .wp-quiet-admin-wrap, .block-editor, .components-notice, .wp-list-table, .media-modal, .ui-dialog, form.validate')) {
 				return;
 			}
 			var text = (el.textContent || '').trim();
