@@ -73,12 +73,20 @@ class WP_Quiet_Admin_Notice_Manager {
 			'all_admin_notices',
 			'user_admin_notices',
 			'network_admin_notices',
+			'welcome_panel',
 		);
 
 		foreach ( $hooks as $hook ) {
 			add_action( $hook, array( $this, 'start_buffer' ), -999999 );
 			add_action( $hook, array( $this, 'end_buffer' ), 999999 );
 		}
+
+		// Capture promotional header bars injected via in_admin_header (after wp_admin_bar_render at priority 0)
+		add_action( 'in_admin_header', array( $this, 'start_header_buffer' ), 1 );
+		add_action( 'in_admin_header', array( $this, 'end_header_buffer' ), 999999 );
+
+		// Intercept promotional / upsell dashboard widgets registered via wp_dashboard_setup
+		add_action( 'wp_dashboard_setup', array( $this, 'intercept_dashboard_widgets' ), 99999 );
 
 		// AJAX handlers for interacting with notices
 		add_action( 'wp_ajax_wp_quiet_admin_dismiss', array( $this, 'ajax_dismiss_notice' ) );
@@ -93,6 +101,7 @@ class WP_Quiet_Admin_Notice_Manager {
 		add_action( 'wp_ajax_wp_quiet_admin_bulk_snooze', array( $this, 'ajax_bulk_snooze' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_wake_all', array( $this, 'ajax_wake_all' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_toggle_plugin', array( $this, 'ajax_toggle_plugin' ) );
+		add_action( 'wp_ajax_wp_quiet_admin_capture_dom_notice', array( $this, 'ajax_capture_dom_notice' ) );
 	}
 
 	/**
@@ -120,6 +129,177 @@ class WP_Quiet_Admin_Notice_Manager {
 
 		// Process and filter the captured HTML
 		$this->process_captured_html( $raw_html );
+	}
+
+	/**
+	 * Start output buffering for in_admin_header (runs after wp_admin_bar_render).
+	 */
+	public function start_header_buffer() {
+		ob_start();
+	}
+
+	/**
+	 * End output buffering for in_admin_header, capturing only notice/promo blocks.
+	 */
+	public function end_header_buffer() {
+		if ( ob_get_level() <= 0 ) {
+			return;
+		}
+
+		$raw_html = ob_get_clean();
+		if ( empty( trim( $raw_html ) ) ) {
+			return;
+		}
+
+		$blocks            = $this->extract_notice_elements( $raw_html );
+		$notice_html       = '';
+		$passthrough_html  = '';
+		$installed_plugins = $this->settings->get_installed_plugins();
+
+		foreach ( $blocks as $block ) {
+			$trim_lower = strtolower( ltrim( $block ) );
+			if ( 0 === strpos( $trim_lower, '<script' ) || 0 === strpos( $trim_lower, '<style' ) || false !== strpos( $trim_lower, 'id="wpadminbar"' ) ) {
+				$passthrough_html .= $block;
+				continue;
+			}
+
+			$source         = $this->detect_plugin_source( $block, $installed_plugins );
+			$classification = $this->classifier->classify( $block, $source );
+			$is_notice_el   = (bool) preg_match( '/\b(notice|updated|update-nag|error|promo|upsell|banner)\b/i', $block );
+
+			if ( WP_Quiet_Admin_Classifier::PRIORITY_LOW === $classification['priority'] || $is_notice_el ) {
+				$notice_html .= $block;
+			} else {
+				$passthrough_html .= $block;
+			}
+		}
+
+		if ( ! empty( $passthrough_html ) ) {
+			echo $passthrough_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+
+		if ( ! empty( trim( $notice_html ) ) ) {
+			$this->process_captured_html( $notice_html );
+		}
+	}
+
+	/**
+	 * Intercept promotional, upsell, and newsletter dashboard widgets on wp-admin/index.php
+	 * and route them into the same Quiet Admin storage/snooze/whitelist pipeline.
+	 */
+	public function intercept_dashboard_widgets() {
+		global $wp_meta_boxes;
+
+		if ( empty( $wp_meta_boxes['dashboard'] ) || ! is_array( $wp_meta_boxes['dashboard'] ) ) {
+			return;
+		}
+
+		// Always preserve core WordPress utility widgets on the Dashboard.
+		$core_preserve = array(
+			'dashboard_right_now',
+			'dashboard_activity',
+			'dashboard_quick_press',
+			'dashboard_site_health',
+			'dashboard_primary',
+			'dashboard_network_right_now',
+		);
+
+		$stored_notices    = $this->get_stored_notices();
+		$installed_plugins = $this->settings->get_installed_plugins();
+		$modified          = false;
+
+		foreach ( $wp_meta_boxes['dashboard'] as $context => $priorities ) {
+			if ( ! is_array( $priorities ) ) {
+				continue;
+			}
+
+			foreach ( $priorities as $priority => $widgets ) {
+				if ( ! is_array( $widgets ) ) {
+					continue;
+				}
+
+				foreach ( $widgets as $widget_id => $widget ) {
+					if ( in_array( $widget_id, $core_preserve, true ) ) {
+						continue;
+					}
+					if ( empty( $widget['callback'] ) || ! is_callable( $widget['callback'] ) ) {
+						continue;
+					}
+
+					ob_start();
+					try {
+						call_user_func( $widget['callback'], null, $widget );
+					} catch ( \Throwable $e ) {
+						ob_end_clean();
+						continue;
+					}
+					$widget_html = ob_get_clean();
+
+					if ( empty( trim( $widget_html ) ) ) {
+						continue;
+					}
+
+					$title_html   = ! empty( $widget['title'] ) ? '<h4>' . wp_kses_post( $widget['title'] ) . '</h4>' : '';
+					$wrapped_html = '<div class="notice notice-info qa-dashboard-widget-notice">' . $title_html . $widget_html . '</div>';
+
+					$source         = $this->detect_plugin_source( $wrapped_html . ' ' . $widget_id, $installed_plugins );
+					$classification = $this->classifier->classify( $wrapped_html, $source );
+
+					// Blacklisted plugin: remove widget silently without storing.
+					if ( ! empty( $source['slug'] ) && $this->settings->is_blacklisted( $source['slug'] ) ) {
+						unset( $wp_meta_boxes['dashboard'][ $context ][ $priority ][ $widget_id ] );
+						continue;
+					}
+
+					// Whitelisted plugin: keep widget visible on the Dashboard.
+					if ( ! empty( $source['slug'] ) && $this->settings->is_whitelisted( $source['slug'] ) ) {
+						continue;
+					}
+
+					// Only intercept widgets classified as promotional / upsell / newsletter / review (low priority).
+					if ( WP_Quiet_Admin_Classifier::PRIORITY_LOW !== $classification['priority'] ) {
+						continue;
+					}
+
+					$notice_id       = 'qa_' . substr( md5( 'dashboard_widget:' . $widget_id ), 0, 16 );
+					$existing_snooze = isset( $stored_notices[ $notice_id ]['snoozed_until'] ) ? (int) $stored_notices[ $notice_id ]['snoozed_until'] : 0;
+					if ( $existing_snooze > 0 && time() >= $existing_snooze ) {
+						$existing_snooze = 0;
+					}
+
+					$notice_data = array(
+						'id'            => $notice_id,
+						'priority'      => $classification['priority'],
+						'label'         => $classification['label'],
+						'badge'         => $classification['badge'],
+						'tags'          => array_unique( array_merge( $classification['tags'], array( 'dashboard-widget' ) ) ),
+						'summary'       => $classification['summary'],
+						'source_slug'   => $source['slug'],
+						'source_name'   => $source['name'],
+						'is_core'       => $source['is_core'],
+						'html'          => $wrapped_html,
+						'timestamp'     => time(),
+						'page_url'      => esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ),
+						'dismissed'     => false,
+						'snoozed_until' => $existing_snooze,
+					);
+
+					$this->current_page_notices[ $notice_id ] = $notice_data;
+
+					if ( ! isset( $stored_notices[ $notice_id ] ) || empty( $stored_notices[ $notice_id ]['dismissed'] ) ) {
+						$stored_notices[ $notice_id ] = $notice_data;
+						$modified                     = true;
+					}
+
+					// Remove the promotional widget from the Dashboard (managed in Quiet Admin Hub).
+					unset( $wp_meta_boxes['dashboard'][ $context ][ $priority ][ $widget_id ] );
+				}
+			}
+		}
+
+		if ( $modified ) {
+			$this->save_stored_notices( $stored_notices );
+		}
 	}
 
 	/**
@@ -314,16 +494,20 @@ class WP_Quiet_Admin_Notice_Manager {
 			'elementor'                    => array( 'elementor', 'e-notice' ),
 			'elementor-pro'                => array( 'elementor-pro' ),
 			'wordpress-seo'                => array( 'yoast', 'wpseo' ),
+			'wordpress-seo-premium'        => array( 'yoast', 'wpseo' ),
 			'seo-by-rank-math'             => array( 'rank-math', 'rank_math' ),
-			'wpforms-lite'                 => array( 'wpforms' ),
-			'wpforms'                      => array( 'wpforms' ),
+			'wpforms-lite'                 => array( 'wpforms', 'wpforms-' ),
+			'wpforms'                      => array( 'wpforms', 'wpforms-' ),
 			'optinmonster'                 => array( 'optinmonster', 'omapi' ),
-			'google-analytics-for-wordpress' => array( 'monsterinsights' ),
-			'wordfence'                    => array( 'wordfence', 'wf-notice' ),
+			'google-analytics-for-wordpress' => array( 'monsterinsights', 'mi-' ),
+			'google-analytics-premium'     => array( 'monsterinsights', 'mi-' ),
+			'wp-statistics'                => array( 'wp-statistics', 'wps-' ),
+			'wordfence'                    => array( 'wordfence', 'wf-notice', 'wf-' ),
 			'updraftplus'                  => array( 'updraftplus', 'updraft' ),
 			'duplicator'                   => array( 'duplicator', 'dup-notice' ),
 			'jetpack'                      => array( 'jetpack', 'jp-notice' ),
-			'all-in-one-seo-pack'          => array( 'aioseo' ),
+			'all-in-one-seo-pack'          => array( 'aioseo', 'all in one seo' ),
+			'all-in-one-seo-pack-pro'      => array( 'aioseo', 'all in one seo' ),
 			'woocommerce'                  => array( 'woocommerce', 'wc-admin' ),
 			'litespeed-cache'              => array( 'litespeed', 'lscwp', 'litespeed_icon', 'lscwp_' ),
 			'all-in-one-wp-migration'      => array( 'ai1wm', 'servmask' ),
@@ -1199,6 +1383,106 @@ class WP_Quiet_Admin_Notice_Manager {
 			'message'   => sprintf( __( '%d snoozed notice(s) awakened.', 'wp-quiet-admin' ), count( $woken_ids ) ),
 			'counts'    => $this->get_notice_counts(),
 			'woken_ids' => $woken_ids,
+		) );
+	}
+
+	/**
+	 * Determine if a notice data array should pass through to regular admin screens.
+	 *
+	 * @param array $notice_data
+	 * @return bool
+	 */
+	protected function should_passthrough( $notice_data ) {
+		$slug     = $notice_data['source_slug'] ?? '';
+		$priority = $notice_data['priority'] ?? 'other';
+		$is_core  = ! empty( $notice_data['is_core'] ) || ( 'wordpress-core' === $slug );
+
+		if ( ! empty( $slug ) && $this->settings->is_whitelisted( $slug ) ) {
+			return true;
+		}
+		if ( WP_Quiet_Admin_Classifier::PRIORITY_HIGH === $priority && $this->settings->get( 'passthrough_high', true ) ) {
+			return true;
+		}
+		if ( $is_core && $this->settings->get( 'passthrough_core', true ) ) {
+			return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * AJAX Handler: Capture a late-rendered or JS-injected DOM notice (e.g. on Dashboard)
+	 * and route it through the standard classification, snooze, and whitelist/blacklist pipeline.
+	 */
+	public function ajax_capture_dom_notice() {
+		check_ajax_referer( 'wp_quiet_admin_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
+		}
+
+		$raw_html = isset( $_POST['html'] ) ? wp_kses_post( wp_unslash( $_POST['html'] ) ) : '';
+		$page_url = isset( $_POST['page_url'] ) ? esc_url_raw( wp_unslash( $_POST['page_url'] ) ) : '';
+
+		if ( empty( trim( wp_strip_all_tags( $raw_html ) ) ) ) {
+			wp_send_json_success( array(
+				'should_hide' => false,
+				'notice_id'   => '',
+				'counts'      => $this->get_notice_counts(),
+			) );
+		}
+
+		$installed_plugins = $this->settings->get_installed_plugins();
+		$source            = $this->detect_plugin_source( $raw_html, $installed_plugins );
+		$classification    = $this->classifier->classify( $raw_html, $source );
+
+		// Blacklisted plugin: silently drop & hide.
+		if ( ! empty( $source['slug'] ) && $this->settings->is_blacklisted( $source['slug'] ) ) {
+			wp_send_json_success( array(
+				'should_hide' => true,
+				'notice_id'   => '',
+				'counts'      => $this->get_notice_counts(),
+			) );
+		}
+
+		$text_hash       = md5( trim( wp_strip_all_tags( $raw_html ) ) );
+		$notice_id       = 'qa_' . substr( $text_hash, 0, 16 );
+		$stored_notices  = $this->get_stored_notices();
+		$existing_snooze = isset( $stored_notices[ $notice_id ]['snoozed_until'] ) ? (int) $stored_notices[ $notice_id ]['snoozed_until'] : 0;
+		if ( $existing_snooze > 0 && time() >= $existing_snooze ) {
+			$existing_snooze = 0;
+		}
+		$is_snoozed = ( $existing_snooze > 0 && time() < $existing_snooze );
+
+		$notice_data = array(
+			'id'            => $notice_id,
+			'priority'      => $classification['priority'],
+			'label'         => $classification['label'],
+			'badge'         => $classification['badge'],
+			'tags'          => $classification['tags'],
+			'summary'       => $classification['summary'],
+			'source_slug'   => $source['slug'],
+			'source_name'   => $source['name'],
+			'is_core'       => $source['is_core'],
+			'html'          => $raw_html,
+			'timestamp'     => time(),
+			'page_url'      => $page_url,
+			'dismissed'     => false,
+			'snoozed_until' => $existing_snooze,
+		);
+
+		$was_dismissed = isset( $stored_notices[ $notice_id ] ) && ! empty( $stored_notices[ $notice_id ]['dismissed'] );
+		if ( ! $was_dismissed ) {
+			$stored_notices[ $notice_id ] = $notice_data;
+			$this->save_stored_notices( $stored_notices );
+		}
+
+		$should_passthrough = ( ! $is_snoozed && ! $was_dismissed ) && $this->should_passthrough( $notice_data );
+
+		wp_send_json_success( array(
+			'should_hide' => ! $should_passthrough,
+			'notice_id'   => $notice_id,
+			'counts'      => $this->get_notice_counts(),
 		) );
 	}
 }

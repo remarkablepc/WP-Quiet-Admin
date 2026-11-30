@@ -8,6 +8,9 @@
 		// 1. Defensively silence isolated client-rendered review prompts (e.g. React/Vue SPAs)
 		initSpaReviewSuppression();
 
+		// 1b. Sweep and capture late/JS-injected admin & dashboard notices into the Notice Hub
+		initLateNoticeSweep();
+
 		// 2. Synchronize dismissals from passed-through notices across standard admin screens
 		initPassthroughDismissalSync();
 
@@ -53,7 +56,13 @@
 			'#cff-admin-app .cff-review-notice',
 			'#sbi-admin-app .sbi-review-notice',
 			'#cff-admin-app .cff_review_notice',
-			'#sbi-admin-app .sbi_review_notice'
+			'#sbi-admin-app .sbi_review_notice',
+			'.wpforms-admin-notice',
+			'.wpforms-dash-widget-upgrade-overlay',
+			'.monsterinsights-notice',
+			'.monsterinsights-upsell-overlay',
+			'.aioseo-notice',
+			'.sb-fs-notice'
 		];
 
 		var selectorStr = selectors.join(',');
@@ -1212,5 +1221,97 @@
 				}
 			});
 		});
+	}
+
+	/**
+	 * Sweep #wpbody-content (including wp-admin/index.php Dashboard) for late-rendered
+	 * or JS-injected notices that bypassed PHP output buffering, and ingest them into
+	 * WP Quiet Admin via AJAX.
+	 */
+	function initLateNoticeSweep() {
+		if (typeof wpQuietAdminData === 'undefined' || wpQuietAdminData.isHubPage || $('.wp-quiet-admin-wrap').length > 0) {
+			return;
+		}
+
+		var bodyContent = document.getElementById('wpbody-content');
+		if (!bodyContent) {
+			return;
+		}
+
+		var selector = [
+			'.notice:not(.inline):not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])',
+			'.update-nag:not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])',
+			'.updated:not(.inline):not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])',
+			'.error:not(.inline):not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])'
+		].join(',');
+
+		function captureElement(el) {
+			if (!el || el.getAttribute('data-qa-captured') || el.getAttribute('data-qa-notice-id')) {
+				return;
+			}
+			// Skip notices inside core help/screen-meta, editors, or our own UI
+			if (el.closest('#screen-meta, #contextual-help-wrap, .wp-quiet-admin-wrap, .block-editor, .components-notice')) {
+				return;
+			}
+			var text = (el.textContent || '').trim();
+			if (text.length < 5) {
+				return;
+			}
+
+			el.setAttribute('data-qa-captured', '1');
+			var $el = $(el);
+			var prevDisplay = el.style.display;
+			$el.hide();
+
+			$.ajax({
+				url: wpQuietAdminData.ajaxUrl,
+				type: 'POST',
+				data: {
+					action: 'wp_quiet_admin_capture_dom_notice',
+					nonce: wpQuietAdminData.nonce,
+					html: el.outerHTML,
+					page_url: window.location.pathname + window.location.search
+				},
+				timeout: 8000
+			}).done(function (res) {
+				if (res && res.success && res.data) {
+					if (res.data.notice_id) {
+						$el.attr('data-qa-notice-id', res.data.notice_id);
+					}
+					if (res.data.counts) {
+						updateBadgeCounters(res.data.counts);
+					}
+					if (!res.data.should_hide) {
+						el.style.display = prevDisplay || '';
+					}
+				} else {
+					el.style.display = prevDisplay || '';
+				}
+			}).fail(function () {
+				el.style.display = prevDisplay || '';
+			});
+		}
+
+		function sweep() {
+			var nodes = bodyContent.querySelectorAll(selector);
+			for (var i = 0; i < nodes.length; i++) {
+				captureElement(nodes[i]);
+			}
+		}
+
+		// Initial sweep + short follow-up for deferred scripts
+		sweep();
+		setTimeout(sweep, 800);
+
+		if (window.MutationObserver) {
+			var timer = null;
+			var observer = new MutationObserver(function () {
+				if (timer) {
+					clearTimeout(timer);
+				}
+				timer = setTimeout(sweep, 250);
+			});
+			observer.observe(bodyContent, { childList: true, subtree: true });
+		}
 	}
 })(jQuery);

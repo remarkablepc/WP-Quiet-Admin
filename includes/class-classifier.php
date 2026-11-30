@@ -42,6 +42,7 @@ class WP_Quiet_Admin_Classifier {
 		
 		// Marketing, Newsletter, Social & Telemetry
 		'/\b(opt[\s-]in|subscribe\s+to\s+our\s+newsletter|join\s+our\s+community|follow\s+us\s+on|like\s+us\s+on|join\s+our\s+facebook|telegram\s+channel|discord\s+server)\b/i',
+		'/\b(special\s+deals|find\s+out\s+about\s+sales|unlock\s+(?:powerful|detailed|more|all|full)\s+(?:analytics|stats|insights|reports|features)|see\s+detailed\s+\w+\s+stats|get\s+more\s+insights|recommended\s+plugins?)\b/i',
 		'/\b(affiliate\s+program|earn\s+money|refer\s+a\s+friend)\b/i',
 	);
 
