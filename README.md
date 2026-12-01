@@ -12,6 +12,8 @@
 
 Tame the noisy WordPress dashboard. WP Quiet Admin acts like an **Intelligent Priority Inbox** for admin notices, triaging banners into clean priority tabs with snooze controls, a zero-table audit trail, and instant safety pass-through.
 
+![WP Quiet Admin Notification Hub](assets/screenshot-1.png)
+
 ---
 
 ## Why WP Quiet Admin?
