@@ -105,17 +105,28 @@
 	padding-top: 4px !important;
 }
 
+#wpadminbar .wp-quiet-admin-bar-root .ab-sub-wrapper {
+	min-width: 320px !important;
+	max-width: 340px !important;
+}
+
+#wpadminbar .wp-quiet-admin-bar-root .ab-submenu .ab-item {
+	width: 100% !important;
+	box-sizing: border-box !important;
+}
+
 #wpadminbar .qa-bar-preview-line {
 	display: flex !important;
 	align-items: center !important;
 	gap: 6px !important;
-	width: 310px !important;
-	max-width: 310px !important;
+	width: 100% !important;
+	max-width: 100% !important;
+	box-sizing: border-box !important;
 	font-size: 12px !important;
 }
 
 #wpadminbar .qa-preview-main {
-	flex: 1 1 auto !important;
+	flex: 1 1 0% !important;
 	min-width: 0 !important;
 	overflow: hidden !important;
 	text-overflow: ellipsis !important;
