@@ -207,13 +207,13 @@ final class WP_Quiet_Admin {
 				'wp-quiet-admin-bar',
 				WP_QUIET_ADMIN_URL . 'assets/css/admin-bar.css',
 				array( 'dashicons' ),
-				WP_QUIET_ADMIN_VERSION
+				WP_QUIET_ADMIN_VERSION . '.' . @filemtime( WP_QUIET_ADMIN_DIR . 'assets/css/admin-bar.css' )
 			);
 			wp_enqueue_script(
 				'wp-quiet-admin-global-js',
 				WP_QUIET_ADMIN_URL . 'assets/js/admin-global.js',
 				array(),
-				WP_QUIET_ADMIN_VERSION,
+				WP_QUIET_ADMIN_VERSION . '.' . @filemtime( WP_QUIET_ADMIN_DIR . 'assets/js/admin-global.js' ),
 				true
 			);
 			wp_localize_script(
@@ -246,7 +246,7 @@ final class WP_Quiet_Admin {
 				'wp-quiet-admin-bar',
 				WP_QUIET_ADMIN_URL . 'assets/css/admin-bar.css',
 				array( 'dashicons' ),
-				WP_QUIET_ADMIN_VERSION
+				WP_QUIET_ADMIN_VERSION . '.' . @filemtime( WP_QUIET_ADMIN_DIR . 'assets/css/admin-bar.css' )
 			);
 		}
 
@@ -257,7 +257,7 @@ final class WP_Quiet_Admin {
 					'wp-quiet-admin-global-js',
 					WP_QUIET_ADMIN_URL . 'assets/js/admin-global.js',
 					array(),
-					WP_QUIET_ADMIN_VERSION,
+					WP_QUIET_ADMIN_VERSION . '.' . @filemtime( WP_QUIET_ADMIN_DIR . 'assets/js/admin-global.js' ),
 					true
 				);
 				wp_localize_script(

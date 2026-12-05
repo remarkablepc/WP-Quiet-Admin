@@ -105,14 +105,25 @@
 	padding-top: 4px !important;
 }
 
-#wpadminbar .wp-quiet-admin-bar-root .ab-sub-wrapper {
-	min-width: 320px !important;
-	max-width: 340px !important;
+#wpadminbar .ab-top-menu > #wp-admin-bar-wp-quiet-admin > .ab-sub-wrapper {
+	width: 330px !important;
+	min-width: 330px !important;
+	max-width: 330px !important;
 }
 
-#wpadminbar .wp-quiet-admin-bar-root .ab-submenu .ab-item {
+#wpadminbar #wp-admin-bar-wp-quiet-admin .ab-submenu,
+#wpadminbar #wp-admin-bar-wp-quiet-admin .ab-submenu > li {
 	width: 100% !important;
+	max-width: 100% !important;
 	box-sizing: border-box !important;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .ab-submenu .ab-item {
+	width: 100% !important;
+	max-width: 100% !important;
+	box-sizing: border-box !important;
+	display: flex !important;
+	align-items: center !important;
 }
 
 #wpadminbar .qa-bar-preview-line {
@@ -127,6 +138,7 @@
 
 #wpadminbar .qa-preview-main {
 	flex: 1 1 0% !important;
+	width: 0 !important;
 	min-width: 0 !important;
 	overflow: hidden !important;
 	text-overflow: ellipsis !important;
