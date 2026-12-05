@@ -81,16 +81,15 @@ class WP_Quiet_Admin_Admin_Bar {
 			'title' => $icon_html . $title_html . $badges_html,
 			'href'  => $hub_url,
 			'meta'  => array(
-				'title' => sprintf( __( 'Quiet Admin: %d active notices', 'wp-quiet-admin' ), $counts['total'] ),
 				'class' => 'wp-quiet-admin-bar-root qa-bar-theme-native',
 			),
 		) );
 
-		// Primary link: All Notices
+		// Primary link: Notice Hub
 		$wp_admin_bar->add_node( array(
 			'parent' => 'wp-quiet-admin',
 			'id'     => 'wp-quiet-admin-all',
-			'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left">' . esc_html__( 'All Notices', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $counts['total'] ) . '</span></span>',
+			'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left">' . esc_html__( 'Notice Hub', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $counts['total'] ) . '</span></span>',
 			'href'   => add_query_arg( 'tab', 'all', $hub_url ),
 		) );
 
@@ -122,19 +121,6 @@ class WP_Quiet_Admin_Admin_Bar {
 						'class' => 'qa-bar-preview-item' . ( 0 === $idx ? ' qa-bar-preview-first' : '' ),
 						'title' => $preview['source_name'] . ( '' !== $preview['summary'] ? ': ' . $preview['summary'] : '' ),
 					),
-				) );
-			}
-		}
-
-		// Optional Module: Snooze Scheduler
-		if ( $snooze_enabled ) {
-			$snoozed_count = $counts['snoozed'] ?? 0;
-			if ( $snoozed_count > 0 ) {
-				$wp_admin_bar->add_node( array(
-					'parent' => 'wp-quiet-admin',
-					'id'     => 'wp-quiet-admin-snoozed',
-					'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left">' . esc_html__( 'Snoozed', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $snoozed_count ) . '</span></span>',
-					'href'   => add_query_arg( array( 'tab' => 'all', 'view' => 'snoozed' ), $hub_url ),
 				) );
 			}
 		}

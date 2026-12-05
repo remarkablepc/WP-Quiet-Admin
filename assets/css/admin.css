@@ -366,7 +366,13 @@
 .qa-raw-notice-wrapper .aioseo-dismiss,
 .qa-raw-notice-wrapper .wpforms-dismiss-button,
 .qa-raw-notice-wrapper .dashicons-dismiss,
+.qa-raw-notice-wrapper .dashicons-no,
+.qa-raw-notice-wrapper .dashicons-no-alt,
 .qa-raw-notice-wrapper a:has(> .dashicons-dismiss),
+.qa-raw-notice-wrapper a:has(> .dashicons-no),
+.qa-raw-notice-wrapper a:has(> .dashicons-no-alt),
+.qa-raw-notice-wrapper a[href*="dismiss"],
+.qa-raw-notice-wrapper a[class*="dismiss"],
 .qa-raw-notice-wrapper a[aria-label="Dismiss this notice"],
 .qa-raw-notice-wrapper button[aria-label="Dismiss this notice"] {
 	display: none !important;

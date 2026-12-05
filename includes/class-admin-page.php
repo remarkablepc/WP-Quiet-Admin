@@ -1098,6 +1098,11 @@ class WP_Quiet_Admin_Admin_Page {
 			return '';
 		}
 
+		// Strip redundant native/SDK dismiss buttons and icon-only dismiss links inside Hub cards
+		$html = preg_replace( '/<button\b[^>]*\b(?:notice-dismiss|ti-notice-dismiss|fs-close|om-notice-dismiss|aioseo-dismiss|wpforms-dismiss-button)\b[^>]*>.*?<\/button>/is', '', $html );
+		$html = preg_replace( '/<a\b[^>]*(?:\b(?:notice-dismiss|ti-notice-dismiss|rsssl-close-warning-x|fs-close|om-notice-dismiss)\b|href=["\'][^"\']*dismiss[^"\']*["\']|aria-label=["\'][^"\']*dismiss[^"\']*["\'])[^>]*>(?:\s*<(?:span|i|svg)\b[^>]*>.*?<\/(?:span|i|svg)>\s*|[^<]{0,20})<\/a>/is', '', $html );
+		$html = preg_replace( '/<a\b[^>]*>\s*<span\b[^>]*\b(?:dashicons-dismiss|dashicons-no|dashicons-no-alt)\b[^>]*>\s*<\/span>\s*<\/a>/is', '', $html );
+
 		// Inject 'inline' class into any div/p/section with notice, updated, or error classes
 		$html = preg_replace_callback(
 			'/<(div|p|section)([^>]*\bclass=["\'])([^"\']*?)(["\'][^>]*)>/is',
