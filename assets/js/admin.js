@@ -189,10 +189,6 @@
 			};
 			var label = tabNames[tab] || 'notices in this tab';
 
-			if (!confirm('Are you sure you want to dismiss all ' + label + '?')) {
-				return;
-			}
-
 			$btn.prop('disabled', true);
 			var $cards = (tab === 'non_critical')
 				? $('.qa-notices-grid .qa-notice-card').not('.qa-card-high')
@@ -849,10 +845,6 @@
 			var selectedIds = getSelectedNoticeIds();
 			if (selectedIds.length === 0) return;
 
-			if (!confirm('Are you sure you want to dismiss the ' + selectedIds.length + ' selected notice(s)?')) {
-				return;
-			}
-
 			var $btn = $(this);
 			$btn.prop('disabled', true);
 
@@ -964,9 +956,6 @@
 	function initWakeAll() {
 		$(document).on('click', '.qa-btn-wake-all', function (e) {
 			e.preventDefault();
-			if (!confirm('Are you sure you want to wake up all snoozed notices immediately and return them to active tabs?')) {
-				return;
-			}
 
 			var $btn = $(this);
 			$btn.prop('disabled', true);
