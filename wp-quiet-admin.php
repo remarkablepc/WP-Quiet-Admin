@@ -198,7 +198,7 @@ final class WP_Quiet_Admin {
 	}
 
 	/**
-	 * Enqueue minimal Admin Bar stylesheet on frontend when admin bar is active.
+	 * Enqueue minimal Admin Bar stylesheet & quick-dismiss script on frontend for logged-in admins only.
 	 */
 	public function enqueue_frontend_assets() {
 		if ( is_admin_bar_showing() && current_user_can( 'manage_options' ) && $this->settings->show_in_admin_bar() ) {
@@ -208,6 +208,23 @@ final class WP_Quiet_Admin {
 				WP_QUIET_ADMIN_URL . 'assets/css/admin-bar.css',
 				array( 'dashicons' ),
 				WP_QUIET_ADMIN_VERSION
+			);
+			wp_enqueue_script(
+				'wp-quiet-admin-global-js',
+				WP_QUIET_ADMIN_URL . 'assets/js/admin-global.js',
+				array(),
+				WP_QUIET_ADMIN_VERSION,
+				true
+			);
+			wp_localize_script(
+				'wp-quiet-admin-global-js',
+				'wpQuietAdminGlobal',
+				array(
+					'ajaxUrl'           => admin_url( 'admin-ajax.php' ),
+					'nonce'             => wp_create_nonce( 'wp_quiet_admin_nonce' ),
+					'syncDismissals'    => false,
+					'aggressiveCapture' => false,
+				)
 			);
 		}
 	}

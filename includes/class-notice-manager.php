@@ -60,6 +60,13 @@ class WP_Quiet_Admin_Notice_Manager {
 	protected $stored_notices_cache = null;
 
 	/**
+	 * Track wrapped callback IDs so late-hook wrapping never double-wraps a callback.
+	 *
+	 * @var array
+	 */
+	protected $wrapped_callbacks = array();
+
+	/**
 	 * Constructor.
 	 *
 	 * @param WP_Quiet_Admin_Settings   $settings
@@ -91,6 +98,7 @@ class WP_Quiet_Admin_Notice_Manager {
 
 		foreach ( $hooks as $hook ) {
 			add_action( $hook, array( $this, 'start_buffer' ), -999999 );
+			add_action( $hook, array( $this, 'wrap_notice_callbacks' ), -999998 );
 			add_action( $hook, array( $this, 'end_buffer' ), 999999 );
 		}
 
@@ -149,11 +157,14 @@ class WP_Quiet_Admin_Notice_Manager {
 			}
 
 			foreach ( $wp_filter[ $hook_name ]->callbacks as $priority => $callbacks ) {
-				if ( -999999 === $priority || 999999 === $priority || ! is_array( $callbacks ) ) {
+				if ( -999999 === $priority || -999998 === $priority || 999999 === $priority || ! is_array( $callbacks ) ) {
 					continue;
 				}
 
 				foreach ( $callbacks as $cb_id => $cb_data ) {
+					if ( ! empty( $this->wrapped_callbacks[ $hook_name ][ $priority ][ $cb_id ] ) ) {
+						continue;
+					}
 					if ( empty( $cb_data['function'] ) || ! is_callable( $cb_data['function'] ) ) {
 						continue;
 					}
@@ -164,6 +175,7 @@ class WP_Quiet_Admin_Notice_Manager {
 					}
 
 					$known_source = $this->resolve_callback_source( $orig_cb, $installed_plugins );
+					$this->wrapped_callbacks[ $hook_name ][ $priority ][ $cb_id ] = true;
 
 					$wp_filter[ $hook_name ]->callbacks[ $priority ][ $cb_id ]['function'] = static function( ...$args ) use ( $orig_cb, $known_source, $self ) {
 						ob_start();
@@ -186,6 +198,93 @@ class WP_Quiet_Admin_Notice_Manager {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Inspect a shared-SDK callback object (Freemius, Themeisle SDK, Appsero, etc.) via Reflection
+	 * to extract the exact owning plugin slug before falling back to HTML matching.
+	 *
+	 * @param callable $callback          PHP callable.
+	 * @param array    $installed_plugins Map of installed plugins keyed by slug.
+	 * @return array|null Exact source array with is_shared_sdk=false, or null if undetermined.
+	 */
+	protected function resolve_shared_sdk_object_source( $callback, $installed_plugins ) {
+		$obj = null;
+		if ( is_array( $callback ) && isset( $callback[0] ) && is_object( $callback[0] ) ) {
+			$obj = $callback[0];
+		} elseif ( is_object( $callback ) && ! ( $callback instanceof \Closure ) ) {
+			$obj = $callback;
+		}
+
+		if ( null === $obj ) {
+			return null;
+		}
+
+		$candidates = array();
+
+		try {
+			// 1. Direct getter methods (Freemius, Themeisle Product/Module, Appsero)
+			foreach ( array( 'get_slug', 'get_plugin_slug' ) as $method ) {
+				if ( is_callable( array( $obj, $method ) ) ) {
+					$val = $obj->$method();
+					if ( is_string( $val ) && '' !== $val ) {
+						$candidates[] = $val;
+					}
+				}
+			}
+
+			// 2. Common object properties (including private/protected SDK properties)
+			$ref_obj = new \ReflectionObject( $obj );
+			foreach ( array( '_slug', 'slug', 'plugin_slug' ) as $prop_name ) {
+				if ( $ref_obj->hasProperty( $prop_name ) ) {
+					$prop = $ref_obj->getProperty( $prop_name );
+					$prop->setAccessible( true );
+					$val = $prop->getValue( $obj );
+					if ( is_string( $val ) && '' !== $val ) {
+						$candidates[] = $val;
+					}
+				}
+			}
+
+			// 3. Nested $product object (Themeisle SDK stores Product instance on notice modules)
+			foreach ( array( 'product', '_product' ) as $prod_prop ) {
+				if ( $ref_obj->hasProperty( $prod_prop ) ) {
+					$prop = $ref_obj->getProperty( $prod_prop );
+					$prop->setAccessible( true );
+					$prod = $prop->getValue( $obj );
+					if ( is_object( $prod ) ) {
+						if ( is_callable( array( $prod, 'get_slug' ) ) ) {
+							$val = $prod->get_slug();
+							if ( is_string( $val ) && '' !== $val ) {
+								$candidates[] = $val;
+							}
+						}
+						if ( is_callable( array( $prod, 'get_basefile' ) ) ) {
+							$bf = str_replace( '\\', '/', (string) $prod->get_basefile() );
+							if ( preg_match( '#/plugins/([^/]+)/#i', $bf, $bm ) ) {
+								$candidates[] = $bm[1];
+							}
+						}
+					}
+				}
+			}
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+
+		foreach ( array_unique( $candidates ) as $cand ) {
+			$cand = strtolower( preg_replace( '/[^a-zA-Z0-9_\-]/', '', (string) $cand ) );
+			if ( '' !== $cand && isset( $installed_plugins[ $cand ] ) ) {
+				return array(
+					'slug'          => $cand,
+					'name'          => $installed_plugins[ $cand ]['name'],
+					'is_core'       => false,
+					'is_shared_sdk' => false,
+				);
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -237,6 +336,13 @@ class WP_Quiet_Admin_Notice_Manager {
 
 			if ( ! empty( $slug ) ) {
 				$is_shared_sdk = (bool) preg_match( '#/(?:vendor|libs|themeisle-sdk|freemius|appsero|sdk|composer)/#i', $norm_file );
+
+				if ( $is_shared_sdk ) {
+					$sdk_source = $this->resolve_shared_sdk_object_source( $callback, $installed_plugins );
+					if ( null !== $sdk_source ) {
+						return $sdk_source;
+					}
+				}
 
 				if ( isset( $installed_plugins[ $slug ] ) ) {
 					return array(
