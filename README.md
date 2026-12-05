@@ -53,8 +53,8 @@ Start with a clean, flat **WordPress Native** interface (`Notices` | `Settings &
 ### 📍 Flexible Menu Placement
 Choose a single clean location for Quiet Admin: **Top Admin Bar (Default)** or **Dashboard Sidebar** — no duplicate badges.
 
-### ↩️ Bulk Actions, Ctrl+Z Undo & 7-Day Dismissed View
-Select multiple notices for batch dismiss (and batch snooze when enabled), press **Ctrl+Z** (Cmd+Z on Mac) to immediately undo an accidental dismissal, or restore any notice from the quiet **Dismissed** view within 7 days.
+### ↩️ Bulk Actions, Ctrl+Z Undo & 14-Day Dismissed View
+Select multiple notices for batch dismiss (and batch snooze when enabled), press **Ctrl+Z** (Cmd+Z on Mac) to immediately undo an accidental dismissal, or restore any notice from the quiet **Dismissed** view within 14 days.
 
 ---
 

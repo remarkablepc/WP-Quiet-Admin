@@ -185,7 +185,7 @@ class WP_Quiet_Admin_Admin_Page {
 			$incoming_location                          = isset( $_POST['menu_location'] ) ? sanitize_key( wp_unslash( $_POST['menu_location'] ) ) : ( ! empty( $_POST['show_admin_bar'] ) ? 'admin_bar' : 'sidebar' );
 			$new_settings['menu_location']              = in_array( $incoming_location, array( 'admin_bar', 'sidebar' ), true ) ? $incoming_location : 'admin_bar';
 			$new_settings['show_admin_bar']             = ( 'admin_bar' === $new_settings['menu_location'] );
-			$new_settings['retention_days']             = isset( $_POST['retention_days'] ) ? absint( wp_unslash( $_POST['retention_days'] ) ) : 7;
+			$new_settings['retention_days']             = isset( $_POST['retention_days'] ) ? absint( wp_unslash( $_POST['retention_days'] ) ) : 14;
 		}
 
 		if ( 'all' === $save_section || 'plugins' === $save_section ) {
@@ -495,7 +495,7 @@ class WP_Quiet_Admin_Admin_Page {
 		$all_tab_url       = admin_url( 'index.php?page=wp-quiet-admin&tab=all' );
 		$snoozed_url       = add_query_arg( 'view', 'snoozed', $all_tab_url );
 		$dismissed_url     = add_query_arg( 'view', 'dismissed', $all_tab_url );
-		$retention_days    = (int) $this->settings->get( 'retention_days', 7 );
+		$retention_days    = (int) $this->settings->get( 'retention_days', 14 );
 		?>
 		<div class="qa-tab-header-meta">
 			<div class="qa-tab-header-flex">
@@ -851,11 +851,19 @@ class WP_Quiet_Admin_Admin_Page {
 								<?php endif; ?>
 								<span class="qa-card-time">
 									<?php
-									printf(
-										/* translators: %s: human-readable time difference */
-										esc_html__( 'Dismissed %s ago', 'wp-quiet-admin' ),
-										esc_html( human_time_diff( $dismissed_at, time() ) )
-									);
+									if ( ! empty( $notice['auto_dismissed'] ) ) {
+										printf(
+											/* translators: %s: human-readable time difference */
+											esc_html__( 'Auto-dismissed %s ago', 'wp-quiet-admin' ),
+											esc_html( human_time_diff( $dismissed_at, time() ) )
+										);
+									} else {
+										printf(
+											/* translators: %s: human-readable time difference */
+											esc_html__( 'Dismissed %s ago', 'wp-quiet-admin' ),
+											esc_html( human_time_diff( $dismissed_at, time() ) )
+										);
+									}
 									?>
 								</span>
 							</div>
@@ -973,7 +981,7 @@ class WP_Quiet_Admin_Admin_Page {
 						<th scope="row"><?php esc_html_e( 'Notice Retention', 'wp-quiet-admin' ); ?></th>
 						<td>
 							<input type="number" name="retention_days" min="1" max="60" value="<?php echo esc_attr( $settings['retention_days'] ); ?>" class="small-text" /> <?php esc_html_e( 'days', 'wp-quiet-admin' ); ?>
-							<p class="description"><?php esc_html_e( 'Automatically prune non-critical and dismissed notices after this many days. Active critical, core, and snoozed notices are never auto-pruned.', 'wp-quiet-admin' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Move unread non-critical notices to Dismissed (tagged Auto-dismissed) after this many days, then delete from Dismissed after one more cycle. Active critical, core, and snoozed notices are never auto-dismissed.', 'wp-quiet-admin' ); ?></p>
 						</td>
 					</tr>
 					<tr>

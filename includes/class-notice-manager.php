@@ -1057,7 +1057,7 @@ class WP_Quiet_Admin_Notice_Manager {
 
 		// Periodic cleanup of expired notices; only run legacy plugin re-resolution on the Hub page
 		// so regular admin page loads never trigger get_plugins() disk scans.
-		$retention_days = (int) $this->settings->get( 'retention_days', 7 );
+		$retention_days = (int) $this->settings->get( 'retention_days', 14 );
 		$cutoff         = time() - ( $retention_days * DAY_IN_SECONDS );
 		$cleaned        = false;
 		$installed      = null;
@@ -1192,9 +1192,22 @@ class WP_Quiet_Admin_Notice_Manager {
 				continue;
 			}
 
-			if ( isset( $notice['timestamp'] ) && $notice['timestamp'] < $cutoff ) {
-				unset( $notices[ $id ] );
-				$cleaned = true;
+			if ( $is_active ) {
+				// Stage 1: Expired active non-critical notices move to Dismissed (tagged auto_dismissed) for review
+				if ( isset( $notice['timestamp'] ) && (int) $notice['timestamp'] < $cutoff ) {
+					$notices[ $id ]['dismissed']      = true;
+					$notices[ $id ]['auto_dismissed'] = true;
+					$notices[ $id ]['dismissed_at']   = time();
+					$notices[ $id ]['snoozed_until']  = 0;
+					$cleaned                          = true;
+				}
+			} else {
+				// Stage 2: Dismissed notices (manual or auto) are permanently deleted after one retention cycle
+				$dismissed_ts = isset( $notice['dismissed_at'] ) ? (int) $notice['dismissed_at'] : (int) ( $notice['timestamp'] ?? 0 );
+				if ( $dismissed_ts > 0 && $dismissed_ts < $cutoff ) {
+					unset( $notices[ $id ] );
+					$cleaned = true;
+				}
 			}
 		}
 
@@ -1611,8 +1624,11 @@ class WP_Quiet_Admin_Notice_Manager {
 			$ids = array_map( 'sanitize_key', wp_unslash( $_POST['notice_ids'] ) );
 			foreach ( $ids as $nid ) {
 				if ( isset( $notices[ $nid ] ) ) {
+					if ( ! empty( $notices[ $nid ]['auto_dismissed'] ) ) {
+						$notices[ $nid ]['timestamp'] = time();
+					}
 					$notices[ $nid ]['dismissed'] = false;
-					unset( $notices[ $nid ]['dismissed_by'], $notices[ $nid ]['dismissed_at'] );
+					unset( $notices[ $nid ]['dismissed_by'], $notices[ $nid ]['dismissed_at'], $notices[ $nid ]['auto_dismissed'] );
 					$updated = true;
 				}
 			}
@@ -1629,8 +1645,11 @@ class WP_Quiet_Admin_Notice_Manager {
 		// Single notice restore
 		$notice_id = sanitize_key( wp_unslash( $_POST['notice_id'] ?? '' ) );
 		if ( ! empty( $notice_id ) && isset( $notices[ $notice_id ] ) ) {
+			if ( ! empty( $notices[ $notice_id ]['auto_dismissed'] ) ) {
+				$notices[ $notice_id ]['timestamp'] = time();
+			}
 			$notices[ $notice_id ]['dismissed'] = false;
-			unset( $notices[ $notice_id ]['dismissed_by'], $notices[ $notice_id ]['dismissed_at'] );
+			unset( $notices[ $notice_id ]['dismissed_by'], $notices[ $notice_id ]['dismissed_at'], $notices[ $notice_id ]['auto_dismissed'] );
 			$this->save_stored_notices( $notices );
 
 			wp_send_json_success( array(

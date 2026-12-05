@@ -89,7 +89,7 @@ class WP_Quiet_Admin_Settings {
 			'show_admin_bar'              => true,  // Show quiet count badge in top WP Admin Bar
 			'whitelisted_plugins'         => array(), // Plugins whose notices are always allowed on regular pages
 			'blacklisted_plugins'         => array(), // Plugins whose notices are completely hidden everywhere
-			'retention_days'              => 7,     // Keep dismissed notices in History for 7 days
+			'retention_days'              => 14,    // Auto-dismiss non-critical notices & prune dismissed history after 14 days
 		);
 	}
 
@@ -254,7 +254,7 @@ class WP_Quiet_Admin_Settings {
 			'blacklisted_plugins'        => ! empty( $new_settings['blacklisted_plugins'] ) && is_array( $new_settings['blacklisted_plugins'] )
 				? array_values( array_map( 'sanitize_text_field', $new_settings['blacklisted_plugins'] ) )
 				: array(),
-			'retention_days'             => isset( $new_settings['retention_days'] ) ? absint( $new_settings['retention_days'] ) : 7,
+			'retention_days'             => isset( $new_settings['retention_days'] ) ? absint( $new_settings['retention_days'] ) : 14,
 		);
 
 		$this->settings                = $sanitized;

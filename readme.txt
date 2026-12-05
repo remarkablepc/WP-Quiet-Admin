@@ -40,7 +40,7 @@ Unlike blunt notice hiders, Quiet Admin for WP keeps Critical/Red notices and Wo
 One count badge in the top Admin Toolbar, colored by the most urgent active notice: red for Critical, yellow for Warnings & Updates, blue for WordPress Core, green when only reviews and promos remain.
 
 ### Incident Recovery with Ctrl+Z
-Did you accidentally dismiss an important notice out of habit? Press Ctrl+Z (or Cmd+Z on Mac) or click the Undo toast to bring it back. Dismissed notices are also kept for 7 days under the `Dismissed` view.
+Did you accidentally dismiss an important notice out of habit? Press Ctrl+Z (or Cmd+Z on Mac) or click the Undo toast to bring it back. Dismissed notices are also kept for 14 days under the `Dismissed` view.
 
 ### Show in Admin & Mute Non-Critical Rules
 Take complete control over notice sources. Every plugin group includes "Show in Admin" (let a trusted plugin's notices appear on regular screens too) and "Mute Non-Critical" (silence promos and warnings from persistent offenders while never blocking genuine Critical errors).
