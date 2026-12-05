@@ -765,12 +765,13 @@
 	display: none;
 	position: absolute;
 	right: 0;
-	bottom: calc(100% + 6px);
+	top: calc(100% + 4px);
+	bottom: auto;
 	background: #ffffff;
 	border: 1px solid #c3c4c7;
-	border-radius: 6px;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-	min-width: 200px;
+	border-radius: 4px;
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+	min-width: 225px;
 	z-index: 9999;
 	padding: 6px 0;
 }
@@ -1015,15 +1016,41 @@
 	padding: 0 12px !important;
 }
 
+.qa-bulk-actions-bar .qa-btn-bulk-snooze-toggle {
+	display: inline-flex !important;
+	align-items: center !important;
+	gap: 6px !important;
+	background: #2c3338 !important;
+	color: #ffffff !important;
+	border-color: #646970 !important;
+}
+
+.qa-bulk-actions-bar .qa-btn-bulk-snooze-toggle:hover,
+.qa-bulk-actions-bar .qa-btn-bulk-snooze-toggle:focus {
+	background: #3c434a !important;
+	color: #ffffff !important;
+	border-color: #8c8f94 !important;
+}
+
+.qa-bulk-actions-bar .qa-btn-bulk-snooze-toggle .dashicons {
+	color: #f0f0f1 !important;
+	font-size: 15px !important;
+	width: 15px !important;
+	height: 15px !important;
+	line-height: 15px !important;
+}
+
 .qa-bulk-snooze-wrap .qa-snooze-dropdown {
 	top: calc(100% + 6px) !important;
+	bottom: auto !important;
 	right: 0 !important;
 	left: auto !important;
-	min-width: 200px !important;
+	min-width: 240px !important;
+	padding: 6px 0 !important;
 	background: #ffffff !important;
 	color: #1d2327 !important;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2) !important;
-	border-radius: 6px !important;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22) !important;
+	border-radius: 4px !important;
 }
 
 .qa-card-snoozed {

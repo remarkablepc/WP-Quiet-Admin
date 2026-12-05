@@ -285,14 +285,14 @@ final class WP_Quiet_Admin {
 			'wp-quiet-admin-hub',
 			WP_QUIET_ADMIN_URL . 'assets/css/admin.css',
 			array( 'dashicons', 'wp-quiet-admin-bar' ),
-			WP_QUIET_ADMIN_VERSION
+			WP_QUIET_ADMIN_VERSION . '.' . @filemtime( WP_QUIET_ADMIN_DIR . 'assets/css/admin.css' )
 		);
 
 		wp_enqueue_script(
 			'wp-quiet-admin-js',
 			WP_QUIET_ADMIN_URL . 'assets/js/admin.js',
 			array( 'jquery' ),
-			WP_QUIET_ADMIN_VERSION,
+			WP_QUIET_ADMIN_VERSION . '.' . @filemtime( WP_QUIET_ADMIN_DIR . 'assets/js/admin.js' ),
 			true
 		);
 
