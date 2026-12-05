@@ -154,6 +154,7 @@
 				return;
 			}
 
+			var rawHtml = el.outerHTML;
 			el.setAttribute('data-qa-captured', '1');
 			var prev = el.style.display;
 			el.style.display = 'none';
@@ -161,7 +162,7 @@
 			postForm(cfg.ajaxUrl, {
 				action: 'wp_quiet_admin_capture_dom_notice',
 				nonce: cfg.nonce,
-				html: el.outerHTML,
+				html: rawHtml,
 				page_url: window.location.pathname + window.location.search
 			}).then(function (res) {
 				if (res && res.success && res.data) {

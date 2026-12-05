@@ -4,7 +4,7 @@ Tags: admin notices, quiet admin, notice manager, snooze notices, clean admin, d
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.1.10
+Stable tag: 1.1.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,6 +91,12 @@ Peer-to-peer discussions, questions, and feature ideas are hosted on our GitHub 
 1. Notices screen grouped by plugin with urgency filter links, per-plugin rules, and Dismiss Non-Critical.
 
 == Changelog ==
+
+= 1.1.11 =
+* Fixed: Hide Elementor's `<i class="e-notice__dismiss">` close icon and neutralize its double inner left accent bar inside Notice Hub cards while keeping native text dismiss links intact.
+* Fixed: Removed Dashboard Widget interception from Aggressive Capture so interactive Dashboard widgets (such as WP Mail SMTP charts) stay on the Dashboard under WordPress's native Screen Options; previously captured dashboard-widget cards auto-clean on Hub load.
+* Fixed: Aggressive Capture JS sweep now serializes notice HTML before setting `display: none`, attributes WordPress Core's Plugin Dependencies warning to WordPress Core, and collapses duplicate variants.
+* Fixed: Low-priority promotional notices with live incrementing counters (e.g. spam-blocked counts) now deduplicate cleanly, and Themeisle `wpcf7_redirect` notices attribute to `wpcf7-redirect` instead of `contact-form-7`.
 
 = 1.1.10 =
 * UI/UX: Restored WordPress's standard native plugin update row on `plugins.php` with inline AJAX `Check for updates` (no page jump) and removed the redundant update button from Settings.

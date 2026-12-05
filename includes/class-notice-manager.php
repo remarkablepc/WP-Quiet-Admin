@@ -102,11 +102,10 @@ class WP_Quiet_Admin_Notice_Manager {
 			add_action( $hook, array( $this, 'end_buffer' ), 999999 );
 		}
 
-		// Optional Module: Aggressive Capture (header promos, dashboard widgets, late DOM notices)
+		// Optional Module: Aggressive Capture (header promos & late JS/DOM notices)
 		if ( $this->settings->is_module_enabled( 'aggressive_capture' ) ) {
 			add_action( 'in_admin_header', array( $this, 'start_header_buffer' ), 1 );
 			add_action( 'in_admin_header', array( $this, 'end_header_buffer' ), 999999 );
-			add_action( 'wp_dashboard_setup', array( $this, 'intercept_dashboard_widgets' ), 99999 );
 			add_action( 'wp_ajax_wp_quiet_admin_capture_dom_notice', array( $this, 'ajax_capture_dom_notice' ) );
 		}
 
@@ -554,125 +553,6 @@ class WP_Quiet_Admin_Notice_Manager {
 	}
 
 	/**
-	 * Intercept promotional, upsell, and newsletter dashboard widgets on wp-admin/index.php
-	 * and route them into the same Quiet Admin storage/snooze/whitelist pipeline.
-	 */
-	public function intercept_dashboard_widgets() {
-		global $wp_meta_boxes;
-
-		if ( empty( $wp_meta_boxes['dashboard'] ) || ! is_array( $wp_meta_boxes['dashboard'] ) ) {
-			return;
-		}
-
-		// Always preserve core WordPress utility widgets on the Dashboard.
-		$core_preserve = array(
-			'dashboard_right_now',
-			'dashboard_activity',
-			'dashboard_quick_press',
-			'dashboard_site_health',
-			'dashboard_primary',
-			'dashboard_network_right_now',
-		);
-
-		$stored_notices    = $this->get_stored_notices();
-		$installed_plugins = $this->settings->get_installed_plugins();
-		$modified          = false;
-
-		foreach ( $wp_meta_boxes['dashboard'] as $context => $priorities ) {
-			if ( ! is_array( $priorities ) ) {
-				continue;
-			}
-
-			foreach ( $priorities as $priority => $widgets ) {
-				if ( ! is_array( $widgets ) ) {
-					continue;
-				}
-
-				foreach ( $widgets as $widget_id => $widget ) {
-					if ( in_array( $widget_id, $core_preserve, true ) ) {
-						continue;
-					}
-					if ( empty( $widget['callback'] ) || ! is_callable( $widget['callback'] ) ) {
-						continue;
-					}
-
-					ob_start();
-					try {
-						call_user_func( $widget['callback'], null, $widget );
-					} catch ( \Throwable $e ) {
-						ob_end_clean();
-						continue;
-					}
-					$widget_html = ob_get_clean();
-
-					if ( empty( trim( $widget_html ) ) ) {
-						continue;
-					}
-
-					$title_html   = ! empty( $widget['title'] ) ? '<h4>' . wp_kses_post( $widget['title'] ) . '</h4>' : '';
-					$wrapped_html = '<div class="notice notice-info qa-dashboard-widget-notice">' . $title_html . $widget_html . '</div>';
-
-					$source         = $this->detect_plugin_source( $wrapped_html . ' ' . $widget_id, $installed_plugins );
-					$classification = $this->classifier->classify( $wrapped_html, $source );
-
-					// Muted plugin (Mute Non-Critical): remove non-critical widget silently without storing.
-					if ( ! empty( $source['slug'] ) && $this->settings->is_blacklisted( $source['slug'] ) && WP_Quiet_Admin_Classifier::PRIORITY_HIGH !== $classification['priority'] ) {
-						unset( $wp_meta_boxes['dashboard'][ $context ][ $priority ][ $widget_id ] );
-						continue;
-					}
-
-					// Whitelisted plugin: keep widget visible on the Dashboard.
-					if ( ! empty( $source['slug'] ) && $this->settings->is_whitelisted( $source['slug'] ) ) {
-						continue;
-					}
-
-					// Only intercept widgets classified as promotional / upsell / newsletter / review (low priority).
-					if ( WP_Quiet_Admin_Classifier::PRIORITY_LOW !== $classification['priority'] ) {
-						continue;
-					}
-
-					$notice_id       = 'qa_' . substr( md5( 'dashboard_widget:' . $widget_id ), 0, 16 );
-					$existing_snooze = isset( $stored_notices[ $notice_id ]['snoozed_until'] ) ? (int) $stored_notices[ $notice_id ]['snoozed_until'] : 0;
-					if ( $existing_snooze > 0 && time() >= $existing_snooze ) {
-						$existing_snooze = 0;
-					}
-
-					$notice_data = array(
-						'id'            => $notice_id,
-						'priority'      => $classification['priority'],
-						'label'         => $classification['label'],
-						'badge'         => $classification['badge'],
-						'tags'          => array_unique( array_merge( $classification['tags'], array( 'dashboard-widget' ) ) ),
-						'summary'       => $classification['summary'],
-						'source_slug'   => $source['slug'],
-						'source_name'   => $source['name'],
-						'is_core'       => $source['is_core'],
-						'html'          => $wrapped_html,
-						'timestamp'     => time(),
-						'page_url'      => esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ),
-						'dismissed'     => false,
-						'snoozed_until' => $existing_snooze,
-					);
-
-					$this->current_page_notices[ $notice_id ] = $notice_data;
-
-					if ( ! isset( $stored_notices[ $notice_id ] ) || empty( $stored_notices[ $notice_id ]['dismissed'] ) ) {
-						$stored_notices[ $notice_id ] = $notice_data;
-						$modified                     = true;
-					}
-
-					// Remove the promotional widget from the Dashboard (managed in Quiet Admin Hub).
-					unset( $wp_meta_boxes['dashboard'][ $context ][ $priority ][ $widget_id ] );
-				}
-			}
-		}
-
-		if ( $modified ) {
-			$this->save_stored_notices( $stored_notices );
-		}
-	}
-
-	/**
 	 * Determine whether a notice should pass through to regular admin screens.
 	 *
 	 * @param array $notice_data Structured notice array.
@@ -770,8 +650,8 @@ class WP_Quiet_Admin_Notice_Manager {
 				continue;
 			}
 
-			// Unique ID based on normalized text content (strips native close buttons, collapses whitespace)
-			$notice_id = $this->generate_notice_id( $html );
+			// Unique ID based on normalized text content (strips native close buttons, collapses whitespace, normalizes promo counters)
+			$notice_id = $this->generate_notice_id( $html, $classification['priority'] );
 
 			$existing_snooze = ( $snooze_on && isset( $stored_notices[ $notice_id ]['snoozed_until'] ) )
 				? (int) $stored_notices[ $notice_id ]['snoozed_until']
@@ -908,6 +788,7 @@ class WP_Quiet_Admin_Notice_Manager {
 		     false !== strpos( $lower_html, 'site-health.php' ) ||
 		     false !== strpos( $lower_html, 'wp-admin/upgrade.php' ) ||
 		     false !== strpos( $lower_html, 'wordpress database update' ) ||
+		     false !== strpos( $lower_html, 'some required plugins are missing or inactive' ) ||
 		     preg_match( '/wordpress\s+[\d.]+\s+is\s+available/', $lower_html ) ) {
 			return array(
 				'slug'    => 'wordpress-core',
@@ -920,6 +801,7 @@ class WP_Quiet_Admin_Notice_Manager {
 		$known_signatures = array(
 			'litespeed-cache'              => array( 'litespeed', 'lscwp', 'litespeed_icon', 'lscwp_' ),
 			'all-in-one-wp-migration'      => array( 'ai1wm', 'servmask' ),
+			'wpcf7-redirect'               => array( 'wpcf7_redirect', 'wpcf7-redirect', 'redirection for contact form 7' ),
 			'contact-form-7'               => array( 'wpcf7', 'wpcf7-', 'wpcf7_' ),
 			'contact-form-7-image-captcha' => array( 'cf7ic', 'cf7ic_' ),
 			'modern-events-calendar'       => array( 'mec_', 'mec-', 'mec-events' ),
@@ -1158,16 +1040,28 @@ class WP_Quiet_Admin_Notice_Manager {
 		}
 
 		foreach ( $notices as $id => $notice ) {
+			// Purge legacy captured Dashboard widgets (removed in favor of native WP Screen Options)
+			if ( $is_hub_request ) {
+				$n_tags = isset( $notice['tags'] ) && is_array( $notice['tags'] ) ? $notice['tags'] : array();
+				$n_html = isset( $notice['html'] ) ? (string) $notice['html'] : '';
+				if ( in_array( 'dashboard-widget', $n_tags, true ) || false !== strpos( $n_html, 'qa-dashboard-widget-notice' ) ) {
+					unset( $notices[ $id ] );
+					$cleaned = true;
+					continue;
+				}
+			}
+
 			// Auto-awaken expired snoozes
 			if ( ! empty( $notice['snoozed_until'] ) && time() >= (int) $notice['snoozed_until'] ) {
 				$notices[ $id ]['snoozed_until'] = 0;
 				$cleaned = true;
 			}
 
-			// Dynamically resolve notices that were previously marked Unknown Plugin / System (Hub page only)
+			// Dynamically resolve notices that were previously marked Unknown Plugin / System or misattributed CF7 Redirection (Hub page only)
 			if ( $is_hub_request && ! empty( $notice['html'] ) ) {
 				$was_unknown = empty( $notice['source_slug'] ) || ( isset( $notice['source_name'] ) && 'Unknown Plugin / System' === $notice['source_name'] );
-				if ( $was_unknown ) {
+				$was_cf7_redirect_misattr = ( isset( $notice['source_slug'] ) && 'contact-form-7' === $notice['source_slug'] && false !== stripos( $notice['html'], 'wpcf7_redirect' ) );
+				if ( $was_unknown || $was_cf7_redirect_misattr ) {
 					if ( null === $installed ) {
 						$installed = $this->settings->get_installed_plugins();
 					}
@@ -1220,7 +1114,7 @@ class WP_Quiet_Admin_Notice_Manager {
 				if ( '' === $d_html ) {
 					continue;
 				}
-				$norm_text = $this->normalize_notice_text_for_hash( $d_html );
+				$norm_text = $this->normalize_notice_text_for_hash( $d_html, $d_notice['priority'] ?? '' );
 				if ( '' === $norm_text ) {
 					continue;
 				}
@@ -1271,19 +1165,21 @@ class WP_Quiet_Admin_Notice_Manager {
 
 	/**
 	 * Normalize notice HTML into a stable plain-text fingerprint for deduplication.
-	 * Strips WP/plugin native close controls, decodes HTML entities, and collapses whitespace
-	 * so PHP-captured and DOM-captured copies of the same notice always hash identically.
+	 * Strips WP/plugin native close controls, decodes HTML entities, collapses whitespace,
+	 * and normalizes dynamic counters in promotional notices so PHP-captured and DOM-captured
+	 * copies of the same notice always hash identically.
 	 *
 	 * @param string $html
+	 * @param string $priority Optional notice priority ('high', 'medium', 'low', 'other').
 	 * @return string
 	 */
-	public function normalize_notice_text_for_hash( $html ) {
+	public function normalize_notice_text_for_hash( $html, $priority = '' ) {
 		if ( ! is_string( $html ) || '' === $html ) {
 			return '';
 		}
 
-		// Strip WordPress core / Freemius / Themeisle / plugin native dismiss buttons and duplicate plugin labels before extracting text
-		$clean = preg_replace( '/<(?:button|a|div|span)\b[^>]*\b(?:notice-dismiss|ti-notice-dismiss|rsssl-close-warning-x|fs-close|fs-plugin-title|om-notice-dismiss|aioseo-dismiss|wpforms-dismiss-button|dashicons-dismiss)\b[^>]*>.*?<\/(?:button|a|div|span)>/is', ' ', $html );
+		// Strip WordPress core / Elementor / Freemius / Themeisle / plugin native dismiss buttons and duplicate plugin labels before extracting text
+		$clean = preg_replace( '/<(?:button|a|div|span|i)\b[^>]*\b(?:notice-dismiss|e-notice__dismiss|ti-notice-dismiss|rsssl-close-warning-x|fs-close|fs-plugin-title|om-notice-dismiss|aioseo-dismiss|wpforms-dismiss-button|dashicons-dismiss)\b[^>]*>.*?<\/(?:button|a|div|span|i)>/is', ' ', $html );
 		if ( null === $clean ) {
 			$clean = $html;
 		}
@@ -1291,6 +1187,13 @@ class WP_Quiet_Admin_Notice_Manager {
 		$text = wp_strip_all_tags( $clean );
 		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$text = preg_replace( '/\bDismiss this notice\.?/i', ' ', $text );
+		$text = preg_replace( '/\bSome required plugins are missing or inactive\.?\s*(?:Manage plugins\.?)?/i', 'Some required plugins are missing or inactive.', (string) $text );
+
+		// Normalize live counters (e.g. "blocked 7554 spam submissions" vs "7555") in low-priority promo nags
+		if ( WP_Quiet_Admin_Classifier::PRIORITY_LOW === $priority ) {
+			$text = preg_replace( '/\b\d[\d,\.]*\b/', '#', (string) $text );
+		}
+
 		$text = preg_replace( '/[\s\x{00A0}]+/u', ' ', (string) $text );
 
 		return trim( (string) $text );
@@ -1300,10 +1203,11 @@ class WP_Quiet_Admin_Notice_Manager {
 	 * Generate a stable notice ID from normalized notice text.
 	 *
 	 * @param string $html
+	 * @param string $priority Optional notice priority ('high', 'medium', 'low', 'other').
 	 * @return string
 	 */
-	public function generate_notice_id( $html ) {
-		return 'qa_' . substr( md5( $this->normalize_notice_text_for_hash( $html ) ), 0, 16 );
+	public function generate_notice_id( $html, $priority = '' ) {
+		return 'qa_' . substr( md5( $this->normalize_notice_text_for_hash( $html, $priority ) ), 0, 16 );
 	}
 
 	/**
@@ -2056,7 +1960,7 @@ class WP_Quiet_Admin_Notice_Manager {
 			) );
 		}
 
-		$notice_id       = $this->generate_notice_id( $raw_html );
+		$notice_id       = $this->generate_notice_id( $raw_html, $classification['priority'] );
 		$stored_notices  = $this->get_stored_notices();
 		$existing_snooze = isset( $stored_notices[ $notice_id ]['snoozed_until'] ) ? (int) $stored_notices[ $notice_id ]['snoozed_until'] : 0;
 		if ( $existing_snooze > 0 && time() >= $existing_snooze ) {

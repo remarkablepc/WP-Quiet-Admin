@@ -358,6 +358,7 @@
 /* Suppress redundant native close/dismiss X controls & Freemius duplicate labels inside captured notices */
 .qa-raw-notice-wrapper .notice-dismiss,
 .qa-raw-notice-wrapper [class*="notice-dismiss"],
+.qa-raw-notice-wrapper .e-notice__dismiss,
 .qa-raw-notice-wrapper .ti-notice-dismiss,
 .qa-raw-notice-wrapper .rsssl-close-warning-x,
 .qa-raw-notice-wrapper .fs-close,
@@ -373,9 +374,27 @@
 .qa-raw-notice-wrapper a:has(> .dashicons-no-alt),
 .qa-raw-notice-wrapper a[href*="dismiss"],
 .qa-raw-notice-wrapper a[class*="dismiss"],
-.qa-raw-notice-wrapper a[aria-label="Dismiss this notice"],
-.qa-raw-notice-wrapper button[aria-label="Dismiss this notice"] {
+.qa-raw-notice-wrapper a[aria-label^="Dismiss this notice"],
+.qa-raw-notice-wrapper button[aria-label^="Dismiss this notice"],
+.qa-raw-notice-wrapper i[aria-label^="Dismiss this notice"],
+.qa-raw-notice-wrapper [role="button"][aria-label^="Dismiss this notice"] {
 	display: none !important;
+}
+
+/* Neutralize Elementor's inner left accent bar so only Quiet Admin's urgency strip shows */
+.qa-raw-notice-wrapper .e-notice,
+.qa-raw-notice-wrapper .e-notice--extended {
+	border-left: none !important;
+	border-inline-start: none !important;
+	padding-left: 0 !important;
+	padding-inline-start: 0 !important;
+}
+
+.qa-raw-notice-wrapper .e-notice::before,
+.qa-raw-notice-wrapper .e-notice--extended::before,
+.qa-raw-notice-wrapper .e-notice__aside::before {
+	display: none !important;
+	content: none !important;
 }
 
 /* Preserve layout & gutter for LiteSpeed Cache and icon-bearing notices */

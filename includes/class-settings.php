@@ -50,8 +50,8 @@ class WP_Quiet_Admin_Settings {
 				'default'     => false,
 			),
 			'aggressive_capture' => array(
-				'label'       => __( 'Aggressive Capture (Dashboard Widgets & JS Notices)', 'wp-quiet-admin' ),
-				'description' => __( 'Intercepts promotional Dashboard widgets and runs a client-side MutationObserver to catch late React/Vue SPA notices. Off by default for maximum lightweight performance.', 'wp-quiet-admin' ),
+				'label'       => __( 'Aggressive Capture (Header & JS Notices)', 'wp-quiet-admin' ),
+				'description' => __( 'Captures header promotional banners and runs a client-side MutationObserver to catch late React/Vue SPA notices. Off by default for maximum lightweight performance.', 'wp-quiet-admin' ),
 				'default'     => false,
 			),
 		);
