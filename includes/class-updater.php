@@ -43,13 +43,11 @@ class WP_Quiet_Admin_Updater {
 		// 3. Ensure clean directory extraction upon update (prevents weird folder names)
 		add_filter( 'upgrader_post_install', array( $this, 'filter_upgrader_post_install' ), 10, 3 );
 
-		// 4. Suppress the intrusive yellow update banner row on plugins.php
-		add_action( 'admin_init', array( $this, 'suppress_plugin_update_row_banner' ) );
-
-		// 5. Integrate with native WordPress Core auto-update system
+		// 4. Integrate with native WordPress Core auto-update system
 		add_filter( 'auto_update_plugin', array( $this, 'filter_auto_update_plugin' ), 20, 2 );
 
-		// 6. Manual Update Check action from Plugins list or Quiet Admin Settings
+		// 5. Manual Update Check actions (inline AJAX on plugins.php + fallback admin-post)
+		add_action( 'wp_ajax_wp_quiet_admin_check_updates', array( $this, 'ajax_check_updates' ) );
 		add_action( 'admin_post_wpqa_check_updates', array( $this, 'handle_manual_check' ) );
 		add_action( 'admin_notices', array( $this, 'render_plugins_page_check_notice' ) );
 	}
@@ -274,18 +272,44 @@ class WP_Quiet_Admin_Updater {
 	}
 
 	/**
-	 * Suppress the giant yellow full-width update banner on plugins.php.
-	 * Keeps the experience clean and quiet, as an admin quiet plugin should.
+	 * AJAX Handler: Inline "Check for updates" on plugins.php without reloading or jumping to the top.
 	 */
-	public function suppress_plugin_update_row_banner() {
-		// Only run on plugins list screen
-		global $pagenow;
-		if ( 'plugins.php' !== $pagenow ) {
-			return;
+	public function ajax_check_updates() {
+		check_ajax_referer( 'wp_quiet_admin_check_updates', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Unauthorized.', 'wp-quiet-admin' ) ), 403 );
 		}
 
-		// Remove default row banner action for this plugin
-		remove_action( 'after_plugin_row_' . WP_QUIET_ADMIN_BASENAME, 'wp_plugin_update_row' );
+		$release = $this->get_latest_release( true );
+		delete_site_transient( 'update_plugins' );
+		wp_clean_plugins_cache();
+
+		if ( false === $release || empty( $release['version'] ) ) {
+			wp_send_json_error( array(
+				'status'  => 'error',
+				'message' => __( 'Could not reach GitHub.', 'wp-quiet-admin' ),
+			) );
+		}
+
+		if ( version_compare( $release['version'], WP_QUIET_ADMIN_VERSION, '>' ) ) {
+			$update_url = wp_nonce_url(
+				self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . urlencode( WP_QUIET_ADMIN_BASENAME ) ),
+				'upgrade-plugin_' . WP_QUIET_ADMIN_BASENAME
+			);
+			wp_send_json_success( array(
+				'status'     => 'update_available',
+				'version'    => $release['version'],
+				'update_url' => $update_url,
+				'notes_url'  => $release['html_url'] ?? 'https://github.com/' . self::GITHUB_REPO . '/releases',
+			) );
+		}
+
+		wp_send_json_success( array(
+			'status'  => 'up_to_date',
+			'version' => WP_QUIET_ADMIN_VERSION,
+			'message' => sprintf( __( 'Up to date (v%s)', 'wp-quiet-admin' ), WP_QUIET_ADMIN_VERSION ),
+		) );
 	}
 
 	/**

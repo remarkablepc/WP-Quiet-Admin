@@ -126,7 +126,7 @@ final class WP_Quiet_Admin {
 		if ( $is_ajax ) {
 			$ajax_action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$is_qa_ajax  = ( 0 === strpos( $ajax_action, 'wp_quiet_admin_' ) );
-			$is_upgrader = in_array( $ajax_action, array( 'update-plugin', 'install-plugin' ), true );
+			$is_upgrader = in_array( $ajax_action, array( 'update-plugin', 'install-plugin', 'wp_quiet_admin_check_updates' ), true );
 
 			if ( ! $is_qa_ajax && ! $is_upgrader ) {
 				return;
@@ -250,6 +250,12 @@ final class WP_Quiet_Admin {
 			);
 		}
 
+		if ( 'plugins.php' === $hook_suffix && current_user_can( 'manage_options' ) ) {
+			$ajax_url = esc_js( admin_url( 'admin-ajax.php' ) );
+			$inline_js = "document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('.qa-check-updates-link'):null;if(!a)return;e.preventDefault();if(a.dataset.busy==='1')return;a.dataset.busy='1';var orig=a.textContent;a.textContent='Checking...';var body=new URLSearchParams({action:'wp_quiet_admin_check_updates',nonce:a.getAttribute('data-nonce')||''});fetch('{$ajax_url}',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8'},body:body.toString()}).then(function(r){return r.json();}).then(function(res){if(res&&res.success&&res.data){if(res.data.status==='update_available'){var s=document.createElement('span');s.innerHTML='<strong>v'+res.data.version+' available</strong> (<a href=\"'+res.data.update_url+'\">Update now</a>)';a.replaceWith(s);return;}a.textContent=res.data.message||'Up to date';a.style.color='#00a32a';}else{a.textContent=(res&&res.data&&res.data.message)||'Check failed';a.style.color='#d63638';}a.dataset.busy='0';}).catch(function(){a.textContent=orig;a.dataset.busy='0';});});";
+			wp_add_inline_script( 'common', $inline_js );
+		}
+
 		// Non-hub admin screens: load tiny vanilla JS if admin bar quick-dismiss, dismissal sync, or aggressive capture is active
 		if ( ! $is_hub_page ) {
 			if ( $sync_dismissals || $aggressive_capture || $this->settings->show_in_admin_bar() ) {
@@ -336,46 +342,10 @@ final class WP_Quiet_Admin {
 	public function add_plugin_row_meta( $links, $file ) {
 		$links = is_array( $links ) ? $links : (array) $links;
 		if ( WP_QUIET_ADMIN_BASENAME === $file ) {
-			// Check if update is available from GitHub
-			if ( isset( $this->updater ) && $this->updater instanceof WP_Quiet_Admin_Updater ) {
-				$update = $this->updater->is_update_available();
-				if ( $update && is_array( $update ) && ! empty( $update['version'] ) ) {
-					$details_url = add_query_arg(
-						array(
-							'tab'       => 'plugin-information',
-							'plugin'    => 'wp-quiet-admin',
-							'TB_iframe' => 'true',
-							'width'     => '600',
-							'height'    => '500',
-						),
-						self_admin_url( 'plugin-install.php' )
-					);
-
-					$update_url = wp_nonce_url(
-						self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . urlencode( WP_QUIET_ADMIN_BASENAME ) ),
-						'upgrade-plugin_' . WP_QUIET_ADMIN_BASENAME
-					);
-
-					$update_html = sprintf(
-						'<strong>%s</strong> (<a href="%s" class="thickbox open-plugin-details-modal" aria-label="%s">%s</a> | <a href="%s" class="update-link" aria-label="%s">%s</a>)',
-						sprintf( esc_html__( 'Version %s available', 'wp-quiet-admin' ), esc_html( $update['version'] ) ),
-						esc_url( $details_url ),
-						esc_attr__( 'View release notes', 'wp-quiet-admin' ),
-						esc_html__( 'View details', 'wp-quiet-admin' ),
-						esc_url( $update_url ),
-						esc_attr__( 'Update Quiet Admin for WP now', 'wp-quiet-admin' ),
-						esc_html__( 'Update now', 'wp-quiet-admin' )
-					);
-
-					array_unshift( $links, $update_html );
-				} else {
-					$check_url = wp_nonce_url(
-						admin_url( 'admin-post.php?action=wpqa_check_updates&from=plugins' ),
-						'wpqa_check_updates_action',
-						'wpqa_check_updates_nonce'
-					);
-					$links[] = '<a href="' . esc_url( $check_url ) . '">' . esc_html__( 'Check for updates', 'wp-quiet-admin' ) . '</a>';
-				}
+			$has_update = ( isset( $this->updater ) && $this->updater instanceof WP_Quiet_Admin_Updater ) && (bool) $this->updater->is_update_available();
+			if ( ! $has_update ) {
+				$nonce   = wp_create_nonce( 'wp_quiet_admin_check_updates' );
+				$links[] = '<a href="#" class="qa-check-updates-link" data-nonce="' . esc_attr( $nonce ) . '">' . esc_html__( 'Check for updates', 'wp-quiet-admin' ) . '</a>';
 			}
 
 			$links[] = '<a href="' . esc_url( 'https://github.com/sponsors/remarkablepc?utm_source=wp-quiet-admin&utm_medium=plugin-row-meta&utm_campaign=sponsor' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Sponsor', 'wp-quiet-admin' ) . '</a>';

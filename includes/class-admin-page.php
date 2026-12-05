@@ -996,9 +996,6 @@ class WP_Quiet_Admin_Admin_Page {
 					<button type="submit" name="qa_save_section" value="settings" class="button button-primary">
 						<?php esc_html_e( 'Save Settings', 'wp-quiet-admin' ); ?>
 					</button>
-					<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wpqa_check_updates' ), 'wpqa_check_updates_action', 'wpqa_check_updates_nonce' ) ); ?>" class="button button-secondary">
-						<?php esc_html_e( 'Check GitHub for Updates', 'wp-quiet-admin' ); ?>
-					</a>
 				</p>
 			</div>
 
