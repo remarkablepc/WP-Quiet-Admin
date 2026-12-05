@@ -973,7 +973,7 @@ class WP_Quiet_Admin_Admin_Page {
 						<th scope="row"><?php esc_html_e( 'Notice Retention', 'wp-quiet-admin' ); ?></th>
 						<td>
 							<input type="number" name="retention_days" min="1" max="60" value="<?php echo esc_attr( $settings['retention_days'] ); ?>" class="small-text" /> <?php esc_html_e( 'days', 'wp-quiet-admin' ); ?>
-							<p class="description"><?php esc_html_e( 'Automatically prune non-critical notices after this many days. Active critical and core notices are never auto-pruned.', 'wp-quiet-admin' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Automatically prune non-critical and dismissed notices after this many days. Active critical, core, and snoozed notices are never auto-pruned.', 'wp-quiet-admin' ); ?></p>
 						</td>
 					</tr>
 					<tr>
