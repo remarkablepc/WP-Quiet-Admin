@@ -3,11 +3,11 @@
 [![License: GPL v2](https://img.shields.io/badge/License-GPLv2-blue.svg)](https://www.gnu.org/licenses/gpl-2.0)
 [![WordPress](https://img.shields.io/badge/WordPress-5.8%2B-21759b.svg?logo=wordpress)](https://wordpress.org/)
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4.svg?logo=php)](https://www.php.net/)
-[![Release](https://img.shields.io/badge/version-1.1.9-green.svg)](https://github.com/remarkablepc/WP-Quiet-Admin/releases)
+[![Release](https://img.shields.io/badge/version-1.1.10-green.svg)](https://github.com/remarkablepc/WP-Quiet-Admin/releases)
 [![Sponsor @remarkablepc](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/remarkablepc?utm_source=wp-quiet-admin&utm_medium=github-readme)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal%20%2F%20Venmo-00457C?logo=paypal)](https://www.paypal.com/ncp/payment/EKH76RTYHH24S)
 
-> **Quick Download**: [Download Latest wp-quiet-admin.zip (v1.1.9)](https://github.com/remarkablepc/WP-Quiet-Admin/releases/latest/download/wp-quiet-admin.zip)  
+> **Quick Download**: [Download Latest wp-quiet-admin.zip (v1.1.10)](https://github.com/remarkablepc/WP-Quiet-Admin/releases/latest/download/wp-quiet-admin.zip)  
 > *Always install using the official `wp-quiet-admin.zip` release asset. Do not use GitHub's green "Code → Download ZIP" button for WordPress installation, as GitHub names the inner folder `WP-Quiet-Admin-main`, which WordPress handles as an incompatible duplicate plugin.*
 
 Tame the noisy WordPress dashboard. **Quiet Admin for WP** collects admin notices into one clean, WordPress-native screen grouped by plugin and ordered by highest urgency — with accurate plugin attribution, split lightweight assets, and optional power modules you only turn on when you want them.

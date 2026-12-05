@@ -4,7 +4,7 @@ Tags: admin notices, quiet admin, notice manager, snooze notices, clean admin, d
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.1.9
+Stable tag: 1.1.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,6 +91,13 @@ Peer-to-peer discussions, questions, and feature ideas are hosted on our GitHub 
 1. Notices screen grouped by plugin with urgency filter links, per-plugin rules, and Dismiss Non-Critical.
 
 == Changelog ==
+
+= 1.1.10 =
+* UI/UX: Restored WordPress's standard native plugin update row on `plugins.php` with inline AJAX `Check for updates` (no page jump) and removed the redundant update button from Settings.
+* UI/UX: Cleaned up the Admin Bar dropdown (renamed `All Notices` to `Notice Hub`, removed `Snoozed` & `Dismissed` links, fixed dropdown width and quick-dismiss `×` on both frontend and `wp-admin`, and preserved severity pill colors on the Settings tab).
+* UI/UX: Fixed bulk `Snooze Selected` button contrast on dark bar, fixed dropdown `bottom: auto` positioning, removed jarring browser `confirm()` popups on reversible actions, and stripped Themeisle's inline `.dashicons-dismiss` links.
+* Lifecycle: Increased default `Notice Retention` to 14 days and switched to a 2-stage lifecycle where expired unread non-critical notices move to `Dismissed` (labeled `Auto-dismissed X ago`) for one retention cycle before permanent deletion.
+* Attribution: Added late-hook Reflection wrapping (`-999998`) and shared-SDK object introspection (Freemius / Themeisle) to minimize HTML fallback guessing, plus `filemtime()` cache-busting on plugin assets.
 
 = 1.1.9 =
 * Performance: Eliminated redundant `wp_options` writes on repeat admin page loads (`0` DB writes in Query Monitor when notices haven't changed) and preserved original capture timestamps.
