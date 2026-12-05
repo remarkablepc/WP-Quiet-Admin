@@ -3,14 +3,14 @@
  * Loaded globally only when the Admin Bar indicator is active.
  */
 
-#wpadminbar .wp-quiet-admin-bar-root > .ab-item {
-	display: flex !important;
-	align-items: center !important;
-	height: 32px !important;
-	padding: 0 8px !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin > .ab-item {
+	display: flex;
+	align-items: center;
+	height: 32px;
+	padding: 0 8px;
 }
 
-#wpadminbar .wp-quiet-admin-bar-root .ab-icon {
+#wpadminbar #wp-admin-bar-wp-quiet-admin .ab-icon {
 	font-family: dashicons;
 	font-size: 18px;
 	margin-right: 4px;
@@ -18,169 +18,169 @@
 	line-height: 1;
 }
 
-.qa-bar-badges-group {
-	display: inline-flex !important;
-	align-items: center !important;
-	margin-left: 6px !important;
-	line-height: 1 !important;
-	vertical-align: middle !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-bar-badges-group {
+	display: inline-flex;
+	align-items: center;
+	margin-left: 6px;
+	line-height: 1;
+	vertical-align: middle;
 }
 
 /* Native WordPress Count Badge */
-.qa-pill-native {
-	display: inline-block !important;
-	min-width: 18px !important;
-	height: 18px !important;
-	padding: 0 5px !important;
-	border-radius: 9px !important;
-	background: #646970 !important;
-	color: #ffffff !important;
-	font-size: 11px !important;
-	font-weight: 600 !important;
-	line-height: 18px !important;
-	text-align: center !important;
-	box-sizing: border-box !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native {
+	display: inline-block;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	border-radius: 9px;
+	background: #646970;
+	color: #ffffff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	text-align: center;
+	box-sizing: border-box;
 }
 
-.qa-pill-native.has-notices,
-.qa-pill-native.qa-pill-high {
-	background: #d63638 !important;
-	color: #ffffff !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.has-notices,
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.qa-pill-high {
+	background: #d63638;
+	color: #ffffff;
 }
 
-.qa-pill-native.qa-pill-medium {
-	background: #dba617 !important;
-	color: #1d2327 !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.qa-pill-medium {
+	background: #dba617;
+	color: #1d2327;
 }
 
-.qa-pill-native.qa-pill-core {
-	background: #2271b1 !important;
-	color: #ffffff !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.qa-pill-core {
+	background: #2271b1;
+	color: #ffffff;
 }
 
-.qa-pill-native.qa-pill-low {
-	background: #00a32a !important;
-	color: #ffffff !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.qa-pill-low {
+	background: #00a32a;
+	color: #ffffff;
 }
 
-.qa-pill-native.is-zero {
-	background: rgba(255, 255, 255, 0.16) !important;
-	color: #c3c4c7 !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.is-zero {
+	background: rgba(255, 255, 255, 0.16);
+	color: #c3c4c7;
 }
 
 /* Admin Bar Dropdown Items */
-.qa-sub-item-wrap {
-	display: flex !important;
-	align-items: center !important;
-	justify-content: space-between !important;
-	width: 100% !important;
-	min-width: 195px !important;
-	box-sizing: border-box !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-sub-item-wrap {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	min-width: 195px;
+	box-sizing: border-box;
 }
 
-.qa-sub-left {
-	display: inline-flex !important;
-	align-items: center !important;
-	margin-right: 12px !important;
-	white-space: nowrap !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-sub-left {
+	display: inline-flex;
+	align-items: center;
+	margin-right: 12px;
+	white-space: nowrap;
 }
 
-.qa-sub-count {
-	float: none !important;
-	margin-left: auto !important;
-	font-weight: 600 !important;
-	color: #f0f0f1 !important;
-	background: rgba(255, 255, 255, 0.16) !important;
-	padding: 1px 6px !important;
-	border-radius: 9px !important;
-	font-size: 11px !important;
-	line-height: 14px !important;
-	display: inline-block !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-sub-count {
+	float: none;
+	margin-left: auto;
+	font-weight: 600;
+	color: #f0f0f1;
+	background: rgba(255, 255, 255, 0.16);
+	padding: 1px 6px;
+	border-radius: 9px;
+	font-size: 11px;
+	line-height: 14px;
+	display: inline-block;
 }
 
 /* Minimal Admin Bar Dropdown Notice Previews */
-#wpadminbar .qa-bar-preview-first {
-	border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-	margin-top: 4px !important;
-	padding-top: 4px !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-bar-preview-first {
+	border-top: 1px solid rgba(255, 255, 255, 0.12);
+	margin-top: 4px;
+	padding-top: 4px;
 }
 
 #wpadminbar .ab-top-menu > #wp-admin-bar-wp-quiet-admin > .ab-sub-wrapper {
-	width: 330px !important;
-	min-width: 330px !important;
-	max-width: 330px !important;
+	width: 330px;
+	min-width: 330px;
+	max-width: 330px;
 }
 
 #wpadminbar #wp-admin-bar-wp-quiet-admin .ab-submenu,
 #wpadminbar #wp-admin-bar-wp-quiet-admin .ab-submenu > li {
-	width: 100% !important;
-	max-width: 100% !important;
-	box-sizing: border-box !important;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
 }
 
 #wpadminbar #wp-admin-bar-wp-quiet-admin .ab-submenu .ab-item {
-	width: 100% !important;
-	max-width: 100% !important;
-	box-sizing: border-box !important;
-	display: flex !important;
-	align-items: center !important;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
 }
 
-#wpadminbar .qa-bar-preview-line {
-	display: flex !important;
-	align-items: center !important;
-	gap: 6px !important;
-	width: 100% !important;
-	max-width: 100% !important;
-	box-sizing: border-box !important;
-	font-size: 12px !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-bar-preview-line {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	font-size: 12px;
 }
 
-#wpadminbar .qa-preview-main {
-	flex: 1 1 0% !important;
-	width: 0 !important;
-	min-width: 0 !important;
-	overflow: hidden !important;
-	text-overflow: ellipsis !important;
-	white-space: nowrap !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-preview-main {
+	flex: 1 1 0%;
+	width: 0;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-#wpadminbar .qa-bar-dismiss-x {
-	flex: 0 0 auto !important;
-	margin-left: auto !important;
-	padding: 0 5px !important;
-	font-size: 15px !important;
-	line-height: 18px !important;
-	color: #a7aaad !important;
-	cursor: pointer !important;
-	border-radius: 3px !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-bar-dismiss-x {
+	flex: 0 0 auto;
+	margin-left: auto;
+	padding: 0 5px;
+	font-size: 15px;
+	line-height: 18px;
+	color: #a7aaad;
+	cursor: pointer;
+	border-radius: 3px;
 }
 
-#wpadminbar .qa-bar-dismiss-x:hover {
-	color: #ffffff !important;
-	background: #d63638 !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-bar-dismiss-x:hover {
+	color: #ffffff;
+	background: #d63638;
 }
 
-#wpadminbar .qa-preview-dot {
-	width: 7px !important;
-	height: 7px !important;
-	border-radius: 50% !important;
-	flex-shrink: 0 !important;
-	display: inline-block !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-preview-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	flex-shrink: 0;
+	display: inline-block;
 }
 
-.qa-orb-red { background-color: #d63638 !important; }
-.qa-orb-yellow { background-color: #dba617 !important; }
-.qa-orb-green { background-color: #00a32a !important; }
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-orb-red { background-color: #d63638; }
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-orb-yellow { background-color: #dba617; }
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-orb-green { background-color: #00a32a; }
 
-#wpadminbar .qa-preview-source {
-	color: #ffffff !important;
-	font-weight: 600 !important;
-	flex-shrink: 0 !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-preview-source {
+	color: #ffffff;
+	font-weight: 600;
+	flex-shrink: 0;
 }
 
-#wpadminbar .qa-preview-text {
-	color: #c3c4c7 !important;
-	overflow: hidden !important;
-	text-overflow: ellipsis !important;
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-preview-text {
+	color: #c3c4c7;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }

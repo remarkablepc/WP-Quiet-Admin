@@ -45,11 +45,6 @@
 	font-size: 14px;
 }
 
-.qa-header-right {
-	display: flex;
-	gap: 10px;
-}
-
 /* -------------------------------------------------------------
  * 4. Nav Tabs & Priority Badges
  * ---------------------------------------------------------- */
@@ -122,23 +117,23 @@
 .qa-tab-badge.badge-low.has-count,
 .qa-tab-badge.badge-green.has-count,
 .qa-tab-badge.badge-muted.has-count {
-	background: #00a32a !important;
-	color: #ffffff !important;
+	background: #00a32a;
+	color: #ffffff;
 }
 
 .qa-tab-badge.badge-other.has-count {
-	background: #00a32a !important;
-	color: #ffffff !important;
+	background: #00a32a;
+	color: #ffffff;
 }
 
 .qa-tab-badge.badge-snoozed.has-count {
-	background: #50575e !important;
-	color: #ffffff !important;
+	background: #50575e;
+	color: #ffffff;
 }
 
 .qa-tab-badge.badge-history.has-count {
-	background: #646970 !important;
-	color: #ffffff !important;
+	background: #646970;
+	color: #ffffff;
 }
 
 /* -------------------------------------------------------------
@@ -169,83 +164,28 @@
 }
 
 .qa-btn-dismiss-tab {
-	display: inline-flex !important;
-	align-items: center !important;
-	gap: 5px !important;
-	font-weight: 500 !important;
-	transition: all 0.15s ease-in-out !important;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-weight: 500;
+	transition: all 0.15s ease-in-out;
 }
 
 .qa-btn-dismiss-tab .dashicons {
-	font-size: 15px !important;
-	width: 15px !important;
-	height: 15px !important;
-	line-height: 15px !important;
-	color: #d63638 !important;
-	vertical-align: middle !important;
-	transition: color 0.15s ease-in-out !important;
+	font-size: 15px;
+	width: 15px;
+	height: 15px;
+	line-height: 15px;
+	color: #d63638;
+	vertical-align: middle;
+	transition: color 0.15s ease-in-out;
 }
 
 .qa-btn-dismiss-tab:hover:not(:disabled) .dashicons {
-	color: #b32d2e !important;
+	color: #b32d2e;
 }
 
 /* Safety Reassurance Banner */
-.qa-safety-banner {
-	display: flex;
-	align-items: center;
-	gap: 16px;
-	padding: 14px 18px;
-	border-radius: 6px;
-	margin-bottom: 20px;
-	background: #f0f6fc;
-	border: 1px solid #c8d9ea;
-	border-left: 4px solid #2271b1;
-}
-
-.qa-safety-banner.is-active {
-	background: #f0f8f2;
-	border-color: #c3e6cb;
-	border-left-color: #00a32a;
-}
-
-.qa-safety-banner.is-active .qa-safety-icon .dashicons {
-	color: #00a32a;
-}
-
-.qa-safety-banner.is-inactive {
-	background: #fcf3f3;
-	border-color: #f5c6cb;
-	border-left-color: #d63638;
-}
-
-.qa-safety-banner.is-inactive .qa-safety-icon .dashicons {
-	color: #d63638;
-}
-
-.qa-safety-icon .dashicons {
-	font-size: 28px;
-	width: 28px;
-	height: 28px;
-}
-
-.qa-safety-text {
-	flex: 1;
-}
-
-.qa-safety-text strong {
-	display: block;
-	font-size: 14px;
-	margin-bottom: 2px;
-	color: #1d2327;
-}
-
-.qa-safety-text p {
-	margin: 0;
-	font-size: 13px;
-	color: #50575e;
-	line-height: 1.4;
-}
 
 /* -------------------------------------------------------------
  * 6. Notice Cards & Grid
@@ -272,31 +212,6 @@
 }
 
 .qa-card-high { border-left-color: #d63638; }
-.qa-card-medium { border-left-color: #dba617; }
-.qa-card-low { border-left-color: #00a32a; }
-.qa-card-other { border-left-color: #72aee6; }
-.qa-card-muted { border-left-color: #00a32a !important; }
-
-.qa-card-meta {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	gap: 10px;
-	background: #f6f7f7;
-	padding: 10px 16px;
-	border-bottom: 1px solid #f0f0f1;
-	font-size: 12px;
-	color: #646970;
-}
-
-.qa-card-source {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	margin-right: auto;
-	font-size: 13px;
-	color: #1d2327;
-}
 
 .qa-slug-pill {
 	background: #e0e0e0;
@@ -305,34 +220,10 @@
 	font-size: 11px;
 }
 
-.qa-live-status-pill {
-	background: #e7f5ea;
-	color: #005a1e;
-	border: 1px solid #c2e4cb;
-	padding: 2px 7px;
-	border-radius: 4px;
-	font-size: 11px;
-	font-weight: 600;
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	margin-left: 6px;
-}
-
-.qa-live-status-pill .dashicons {
-	font-size: 13px;
-	width: 13px;
-	height: 13px;
-}
-
 .qa-card-time {
 	display: flex;
 	align-items: center;
 	gap: 4px;
-}
-
-.qa-card-body {
-	padding: 16px;
 }
 
 .qa-raw-notice-wrapper::after {
@@ -417,24 +308,9 @@
 	line-height: 1.5;
 }
 
-.qa-card-footer {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	padding: 10px 16px;
-	background: #fbfbfb;
-	border-top: 1px solid #f0f0f1;
-}
-
-.qa-footer-left,
-.qa-footer-right {
-	display: flex;
-	gap: 8px;
-}
-
 .qa-btn-dismiss:hover {
-	color: #d63638 !important;
-	border-color: #d63638 !important;
+	color: #d63638;
+	border-color: #d63638;
 }
 
 /* -------------------------------------------------------------
@@ -477,42 +353,6 @@
 	border: none;
 	padding: 0;
 	box-shadow: none;
-}
-
-.qa-card-actions {
-	margin-top: 24px;
-	padding-top: 18px;
-	border-top: 1px solid #dcdcde;
-	display: flex;
-	align-items: center;
-	justify-content: flex-start;
-}
-
-.qa-btn-save-section {
-	height: 38px !important;
-	line-height: 36px !important;
-	font-size: 13px !important;
-	font-weight: 600 !important;
-	padding: 0 18px !important;
-	display: inline-flex !important;
-	align-items: center !important;
-	gap: 6px !important;
-	border-radius: 6px !important;
-}
-
-.qa-btn-save-section .dashicons {
-	font-size: 16px;
-	width: 16px;
-	height: 16px;
-	line-height: 16px;
-}
-
-.qa-settings-section h3 {
-	font-size: 16px;
-	font-weight: 600;
-	margin-top: 0;
-	margin-bottom: 6px;
-	color: #1d2327;
 }
 
 .qa-plugin-filter-bar {
@@ -608,25 +448,8 @@
 /* -------------------------------------------------------------
  * 15. Dismissed Archive Card & Undo Toast
  * ---------------------------------------------------------- */
-.qa-archived-pill {
-	display: inline-block;
-	font-size: 10px;
-	font-weight: 600;
-	padding: 1px 6px;
-	border-radius: 4px;
-	margin-left: 6px;
-	background: #f0f0f1;
-	color: #646970;
-	border: 1px solid #dcdcde;
-}
 
 /* History / Archive Sub-filter Bar */
-.qa-history-subfilter-bar {
-	display: flex;
-	gap: 8px;
-	margin-bottom: 20px;
-	flex-wrap: wrap;
-}
 
 .qa-history-filter-btn {
 	display: inline-flex;
@@ -669,46 +492,10 @@
 	color: #ffffff;
 }
 
-.qa-history-filter-btn .qa-filter-dot {
-	display: inline-block;
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-}
-
 .qa-history-filter-btn .dot-red { background: #d63638; }
 .qa-history-filter-btn .dot-yellow { background: #dba617; }
 .qa-history-filter-btn .dot-green { background: #00a32a; }
 .qa-history-filter-btn .dot-blue { background: #2271b1; }
-
-.qa-notice-card.qa-card-archived {
-	opacity: 0.95;
-	border-left-style: dashed !important;
-	border-left-width: 4px !important;
-	border-left-color: #8c8f94;
-}
-
-.qa-notice-card.qa-card-archived.qa-card-high {
-	border-left-color: #d63638 !important;
-}
-
-.qa-notice-card.qa-card-archived.qa-card-medium {
-	border-left-color: #dba617 !important;
-}
-
-.qa-notice-card.qa-card-archived.qa-card-muted,
-.qa-notice-card.qa-card-archived.qa-card-low {
-	border-left-color: #00a32a !important;
-}
-
-.qa-notice-card.qa-card-archived.qa-card-wordpress,
-.qa-notice-card.qa-card-archived.qa-card-core {
-	border-left-color: #2271b1 !important;
-}
-
-.qa-notice-card.qa-card-archived.qa-card-other {
-	border-left-color: #72aee6 !important;
-}
 
 .qa-undo-toast {
 	position: fixed;
@@ -774,9 +561,9 @@
 }
 
 .qa-btn-snooze-toggle {
-	display: inline-flex !important;
-	align-items: center !important;
-	gap: 4px !important;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 }
 
 .qa-btn-snooze-toggle .qa-snooze-caret {
@@ -854,30 +641,24 @@
 }
 
 .qa-snooze-date-picker {
-	width: 120px !important;
-	font-size: 11px !important;
-	padding: 2px 6px !important;
-	height: 26px !important;
-	border: 1px solid #8c8f94 !important;
-	border-radius: 4px !important;
+	width: 120px;
+	font-size: 11px;
+	padding: 2px 6px;
+	height: 26px;
+	border: 1px solid #8c8f94;
+	border-radius: 4px;
 }
 
 .qa-btn-snooze-custom {
-	height: 26px !important;
-	line-height: 24px !important;
-	padding: 0 8px !important;
-	font-size: 11px !important;
+	height: 26px;
+	line-height: 24px;
+	padding: 0 8px;
+	font-size: 11px;
 }
 
 /* -------------------------------------------------------------
  * 17. Archive Sub-Filters & Snoozed Notice Card
  * ---------------------------------------------------------- */
-.qa-history-subfilter-bar {
-	display: flex;
-	gap: 8px;
-	margin-bottom: 20px;
-	flex-wrap: wrap;
-}
 
 .qa-history-filter-btn {
 	display: inline-flex;
@@ -920,16 +701,11 @@
 	color: #ffffff;
 }
 
-.qa-archive-card-snoozed {
-	border-left: 4px solid #dba617 !important;
-	background: #fffdf5 !important;
-}
-
 .qa-btn-whitelist.is-active {
-	background: #f0fdf4 !important;
-	border-color: #00a32a !important;
-	color: #007017 !important;
-	font-weight: 600 !important;
+	background: #f0fdf4;
+	border-color: #00a32a;
+	color: #007017;
+	font-weight: 600;
 }
 
 /* -------------------------------------------------------------
@@ -944,24 +720,24 @@
 }
 
 .qa-card-select-checkbox {
-	width: 17px !important;
-	height: 17px !important;
-	margin: 0 !important;
-	border-radius: 4px !important;
-	cursor: pointer !important;
-	border: 1px solid #8c8f94 !important;
-	transition: all 0.15s ease-in-out !important;
+	width: 17px;
+	height: 17px;
+	margin: 0;
+	border-radius: 4px;
+	cursor: pointer;
+	border: 1px solid #8c8f94;
+	transition: all 0.15s ease-in-out;
 }
 
 .qa-card-select-checkbox:checked {
-	background-color: #2271b1 !important;
-	border-color: #2271b1 !important;
+	background-color: #2271b1;
+	border-color: #2271b1;
 }
 
 .qa-notice-card.is-selected {
-	border-color: #2271b1 !important;
-	box-shadow: 0 0 0 1px #2271b1, 0 2px 6px rgba(0, 0, 0, 0.08) !important;
-	background: #f6f7f7 !important;
+	border-color: #2271b1;
+	box-shadow: 0 0 0 1px #2271b1, 0 2px 6px rgba(0, 0, 0, 0.08);
+	background: #f6f7f7;
 }
 
 /* Floating Contextual Bulk Bar */
@@ -1002,11 +778,11 @@
 }
 
 .qa-bulk-select-all-checkbox {
-	width: 17px !important;
-	height: 17px !important;
-	margin: 0 !important;
-	border-radius: 4px !important;
-	cursor: pointer !important;
+	width: 17px;
+	height: 17px;
+	margin: 0;
+	border-radius: 4px;
+	cursor: pointer;
 }
 
 .qa-bulk-selected-text strong {
@@ -1015,17 +791,17 @@
 }
 
 .qa-bulk-deselect-btn {
-	color: #a7aaad !important;
-	font-size: 12px !important;
-	text-decoration: underline !important;
-	cursor: pointer !important;
-	padding: 0 !important;
-	background: none !important;
-	border: none !important;
+	color: #a7aaad;
+	font-size: 12px;
+	text-decoration: underline;
+	cursor: pointer;
+	padding: 0;
+	background: none;
+	border: none;
 }
 
 .qa-bulk-deselect-btn:hover {
-	color: #ffffff !important;
+	color: #ffffff;
 }
 
 .qa-bulk-bar-right {
@@ -1035,51 +811,47 @@
 }
 
 .qa-bulk-bar-right .button {
-	height: 32px !important;
-	line-height: 30px !important;
-	font-size: 13px !important;
-	padding: 0 12px !important;
+	height: 32px;
+	line-height: 30px;
+	font-size: 13px;
+	padding: 0 12px;
 }
 
 .qa-bulk-actions-bar .qa-btn-bulk-snooze-toggle {
-	display: inline-flex !important;
-	align-items: center !important;
-	gap: 6px !important;
-	background: #2c3338 !important;
-	color: #ffffff !important;
-	border-color: #646970 !important;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	background: #2c3338;
+	color: #ffffff;
+	border-color: #646970;
 }
 
 .qa-bulk-actions-bar .qa-btn-bulk-snooze-toggle:hover,
 .qa-bulk-actions-bar .qa-btn-bulk-snooze-toggle:focus {
-	background: #3c434a !important;
-	color: #ffffff !important;
-	border-color: #8c8f94 !important;
+	background: #3c434a;
+	color: #ffffff;
+	border-color: #8c8f94;
 }
 
 .qa-bulk-actions-bar .qa-btn-bulk-snooze-toggle .dashicons {
-	color: #f0f0f1 !important;
-	font-size: 15px !important;
-	width: 15px !important;
-	height: 15px !important;
-	line-height: 15px !important;
+	color: #f0f0f1;
+	font-size: 15px;
+	width: 15px;
+	height: 15px;
+	line-height: 15px;
 }
 
 .qa-bulk-snooze-wrap .qa-snooze-dropdown {
-	top: calc(100% + 6px) !important;
-	bottom: auto !important;
-	right: 0 !important;
-	left: auto !important;
-	min-width: 240px !important;
-	padding: 6px 0 !important;
-	background: #ffffff !important;
-	color: #1d2327 !important;
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22) !important;
-	border-radius: 4px !important;
-}
-
-.qa-card-snoozed {
-	border-left: 4px solid #50575e !important;
+	top: calc(100% + 6px);
+	bottom: auto;
+	right: 0;
+	left: auto;
+	min-width: 240px;
+	padding: 6px 0;
+	background: #ffffff;
+	color: #1d2327;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+	border-radius: 4px;
 }
 
 /* -------------------------------------------------------------
@@ -1126,7 +898,7 @@
 }
 
 .qa-subsection-desc {
-	margin: 0 0 10px 0 !important;
+	margin: 0 0 10px 0;
 }
 
 .qa-modules-list {
@@ -1167,8 +939,8 @@
 }
 
 .qa-panel-submit {
-	margin: 14px 0 0 0 !important;
-	padding: 0 !important;
+	margin: 14px 0 0 0;
+	padding: 0;
 }
 
 .qa-panel-submit-row {
@@ -1181,13 +953,6 @@
 .qa-footer-credits {
 	margin-top: 16px;
 	color: #646970;
-}
-
-.qa-tab-icon {
-	font-size: 16px;
-	width: 16px;
-	height: 16px;
-	vertical-align: middle;
 }
 
 /* -------------------------------------------------------------
@@ -1252,22 +1017,6 @@
 	box-shadow: none;
 }
 
-.wp-quiet-admin-wrap.qa-theme-native .qa-card-meta {
-	background: #f6f7f7;
-	border-bottom: 1px solid #dcdcde;
-	padding: 8px 14px;
-}
-
-.wp-quiet-admin-wrap.qa-theme-native .qa-card-body {
-	padding: 12px 14px;
-}
-
-.wp-quiet-admin-wrap.qa-theme-native .qa-card-footer {
-	background: #f6f7f7;
-	border-top: 1px solid #dcdcde;
-	padding: 8px 14px;
-}
-
 .wp-quiet-admin-wrap.qa-theme-native .qa-slug-pill {
 	background: #f0f0f1;
 	border: 1px solid #dcdcde;
@@ -1289,37 +1038,6 @@
 	box-shadow: none;
 }
 
-.qa-core-icon {
-	color: #2271b1;
-	font-size: 16px;
-	width: 16px;
-	height: 16px;
-	vertical-align: middle;
-}
-
-.qa-history-icon {
-	color: #646970;
-	font-size: 20px;
-	width: 20px;
-	height: 20px;
-	vertical-align: middle;
-	margin-right: 4px;
-}
-
-.qa-snoozed-pill {
-	background: #f0f0f1;
-	color: #3c434a;
-	border: 1px solid #c3c4c7;
-	padding: 2px 7px;
-	border-radius: 2px;
-	font-size: 11px;
-	font-weight: 600;
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	margin-left: 6px;
-}
-
 .qa-checkbox-spaced {
 	display: inline-block;
 	margin-top: 6px;
@@ -1334,14 +1052,6 @@
 }
 
 /* Quiet text-link actions on notice cards (WordPress row-action style) */
-.qa-footer-left .button-link {
-	text-decoration: none;
-	margin-right: 12px;
-}
-
-.qa-footer-left .button-link:hover {
-	text-decoration: underline;
-}
 
 .qa-btn-whitelist.is-active {
 	color: #1d2327;
@@ -1353,29 +1063,9 @@
 }
 
 /* Priority pills (WordPress notice palette) */
-.qa-priority-pill {
-	display: inline-block;
-	font-size: 10px;
-	font-weight: 600;
-	line-height: 1.6;
-	padding: 0 6px;
-	border-radius: 3px;
-	border: 1px solid #c3c4c7;
-	background: #f6f7f7;
-	color: #50575e;
-}
-
-.qa-priority-pill.pill-red { color: #b32d2e; border-color: #d63638; background: #fcf0f1; }
-.qa-priority-pill.pill-yellow { color: #614200; border-color: #dba617; background: #fcf9e8; }
-.qa-priority-pill.pill-blue { color: #0a4b78; border-color: #2271b1; background: #f0f6fc; }
-.qa-priority-pill.pill-green { color: #007017; border-color: #00a32a; background: #edfaef; }
-.qa-priority-pill.pill-green-soft { color: #50575e; border-color: #c3c4c7; background: #f6f7f7; }
 
 /* Keep the urgency color on the left edge of each card (shorthand border in the native block resets it) */
 .wp-quiet-admin-wrap.qa-theme-native .qa-card-high { border-left-color: #d63638; }
-.wp-quiet-admin-wrap.qa-theme-native .qa-card-medium { border-left-color: #dba617; }
-.wp-quiet-admin-wrap.qa-theme-native .qa-card-low { border-left-color: #00a32a; }
-.wp-quiet-admin-wrap.qa-theme-native .qa-card-other { border-left-color: #72aee6; }
 
 /* Grouped-by-Plugin Neutral WordPress Boxes (One Box Per Plugin) */
 .qa-grouped-grid {
@@ -1434,21 +1124,6 @@ details.qa-plugin-group:not([open]) .qa-plugin-group-title::before {
 .qa-group-count {
 	color: #646970;
 	font-size: 12px;
-}
-
-.qa-plugin-group-actions {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-}
-
-.qa-plugin-group-actions .button-link {
-	text-decoration: none;
-	font-size: 12px;
-}
-
-.qa-plugin-group-actions .button-link:hover {
-	text-decoration: underline;
 }
 
 .wp-quiet-admin-wrap.qa-theme-native .qa-notice-card.qa-notice-row {

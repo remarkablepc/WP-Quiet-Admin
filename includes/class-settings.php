@@ -77,7 +77,7 @@ class WP_Quiet_Admin_Settings {
 	 */
 	public function get_defaults() {
 		return array(
-			'theme'                       => 'native',    // 'native' (WP Core default) or 'modern' (Color-Coded)
+			'theme'                       => 'native',    // WordPress native admin styling
 			'menu_location'               => 'admin_bar', // 'admin_bar' (Default) or 'sidebar'
 			'modules'                     => $this->get_default_modules(),
 			'passthrough_high'            => true,  // Allow Red (High Priority) notices to appear directly on admin pages

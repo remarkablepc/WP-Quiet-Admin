@@ -3,114 +3,79 @@
 [![License: GPL v2](https://img.shields.io/badge/License-GPLv2-blue.svg)](https://www.gnu.org/licenses/gpl-2.0)
 [![WordPress](https://img.shields.io/badge/WordPress-5.8%2B-21759b.svg?logo=wordpress)](https://wordpress.org/)
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4.svg?logo=php)](https://www.php.net/)
-[![Release](https://img.shields.io/badge/version-1.1.10-green.svg)](https://github.com/remarkablepc/WP-Quiet-Admin/releases)
+[![Release](https://img.shields.io/badge/version-1.1.11-green.svg)](https://github.com/remarkablepc/WP-Quiet-Admin/releases)
 [![Sponsor @remarkablepc](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/remarkablepc?utm_source=wp-quiet-admin&utm_medium=github-readme)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal%20%2F%20Venmo-00457C?logo=paypal)](https://www.paypal.com/ncp/payment/EKH76RTYHH24S)
 
-> **Quick Download**: [Download Latest wp-quiet-admin.zip (v1.1.10)](https://github.com/remarkablepc/WP-Quiet-Admin/releases/latest/download/wp-quiet-admin.zip)  
-> *Always install using the official `wp-quiet-admin.zip` release asset. Do not use GitHub's green "Code → Download ZIP" button for WordPress installation, as GitHub names the inner folder `WP-Quiet-Admin-main`, which WordPress handles as an incompatible duplicate plugin.*
+> **Download:** [wp-quiet-admin.zip (v1.1.11)](https://github.com/remarkablepc/WP-Quiet-Admin/releases/latest/download/wp-quiet-admin.zip)  
+> *Install using the `wp-quiet-admin.zip` release asset rather than GitHub's "Code -> Download ZIP" button, which extracts into `WP-Quiet-Admin-main` instead of `wp-quiet-admin`.*
 
-Tame the noisy WordPress dashboard. **Quiet Admin for WP** collects admin notices into one clean, WordPress-native screen grouped by plugin and ordered by highest urgency — with accurate plugin attribution, split lightweight assets, and optional power modules you only turn on when you want them.
+**Quiet Admin for WP** moves WordPress admin notices off your regular screens and into a single, native WordPress inbox grouped by plugin and sorted by urgency. Critical errors and core updates still pass through by default so nothing important gets hidden.
 
-![Quiet Admin for WP — WordPress Native Theme](assets/screenshot-1.png)
-
----
-
-## Why Quiet Admin for WP?
-
-Tired of *"Leave us a 5-star review"*, *"Upgrade to Pro for 40% off"*, and promotional banners cluttering every page of your WordPress admin?
-
-Instead of crudely hiding notices with blunt CSS rules (which can dangerously bury vital security advisories or database errors), **Quiet Admin for WP** inspects each notice callback to identify the exact plugin that registered it, preserves WordPress's own action confirmations (`Plugin activated.`, `Settings saved.`), and organizes notices cleanly by urgency:
-
-* **Core-Adjacent 2-Tab View (Grouped by Plugin):** Opens to a single **Notices** screen grouped into collapsible native WordPress boxes per plugin (ordered by highest urgency) with per-notice left urgency strips, native `.subsubsub` filter links (`All | Critical | Warnings & Updates | WordPress Core | Reviews & Promos`, plus quiet `| Snoozed` and `| Dismissed` links when populated), and **Show in Admin | Mute Non-Critical** rules built into every plugin group.
-* **Admin Bar-First Workflow:** A single severity-colored count pill in the Top Admin Bar (Red → Yellow → Blue → Green) with top-5 urgency-sorted previews and a **quick `×` dismiss** right inside the dropdown.
-* **Optional Modular Power Features:** Keep it ultra-lightweight out of the box, or enable only what you need in **Settings & Modules** — disabled modules register zero hooks and add zero UI clutter:
-  * **Snooze Scheduler** — Snooze notices for Tomorrow, 1 Week, 1 Month, or a custom date with an inline `| Snoozed (N)` view.
-  * **Aggressive Capture** — Optional interception of promotional Dashboard widgets and late React/Vue SPA notices (with structural DOM safety guards).
-* **Flexible Placement & Native Update Checks:** Choose **Top Admin Bar (Default)** or **Dashboard Sidebar** with zero duplicate badges, and check for GitHub releases directly from **Plugins → Check for updates**.
-
-> *"I built Quiet Admin for WP because I was tired of having all these ads, reviews, upsell banners, and constant noise in my dashboard every single day. But at the same time, I needed my critical notices — database repairs, fatal errors, core security updates. Blunt CSS blockers out there were hiding the good with the bad, dangerously burying alerts that could crash a site. Quiet Admin for WP was born out of the need for an intelligent traffic controller that silences the junk while keeping what's essential."*  
-> — **David @ RemarkablePC**
+![Quiet Admin for WP — Notices Screen](assets/screenshot-1.png)
 
 ---
 
-## Key Features
+## What It Does
 
-### 🎯 Accurate Plugin Attribution
-Uses PHP callback Reflection on registered notice hooks (plus shared-SDK object introspection for Freemius and Themeisle) to map each notice directly to its owning plugin instead of relying on brittle keyword guessing.
+Instead of hiding everything with a blanket CSS rule (which also buries fatal errors, database updates, and security alerts), Quiet Admin for WP wraps notice callbacks via PHP Reflection to identify which plugin fired each notice, keeps WordPress's own action confirmations (`Plugin activated.`, `Settings saved.`) visible, and triages the rest:
 
-### ⚡ Lightweight & Zero-Overhead by Default
-* **0** classes, hooks, or assets on logged-out frontends, non-admin frontends, and non-plugin `admin-ajax.php` / Heartbeat requests.
-* **0** repeat `wp_options` writes on admin page loads, 1-hour transient-cached `get_plugins()`, and separate bounded storage caps (`150` Active + `100` History).
-* Regular admin screens load only a **3.8 KB** stylesheet and **6.5 KB** vanilla JS (no jQuery); the full Hub UI loads exclusively on the Quiet Admin screen, and the shipped ZIP is ~81 KB.
+- **2-tab WordPress-native UI:** `Notices` and `Settings & Modules`. Notices are grouped into collapsible boxes by plugin, ordered by highest urgency, with standard `.subsubsub` filter links (`All | Critical | Warnings & Updates | WordPress Core | Reviews & Promos`, plus `| Snoozed` and `| Dismissed` only when populated).
+- **Admin Bar dropdown:** A single urgency-colored count pill (`Red -> Yellow -> Blue -> Green`) with the top 5 active notices and a quick `×` dismiss directly inside the menu.
+- **Per-plugin rules:** Built into every plugin group footer: `Show in Admin` (let a trusted plugin's notices appear on regular screens) and `Mute Non-Critical` (silence promos and warnings while never blocking Critical errors).
+- **Optional modules (off by default):** Disabled modules register zero hooks and add no UI:
+  - **Snooze Scheduler:** Snooze notices for Tomorrow, 1 Week, 1 Month, or a custom date.
+  - **Aggressive Capture:** Captures header promotional banners and late React/Vue DOM notices (with structural guards so core form/status notices aren't touched).
+- **Flexible placement & standard updates:** Put the indicator in the **Top Admin Bar (default)** or **Dashboard Sidebar** (never both), and check for GitHub updates directly from **Plugins -> Check for updates**.
 
-### 🧠 Urgency Classification & Safety Pass-Through
-Distinguishes genuine critical/security errors from promotional banners disguised as alerts. Keeps Critical alerts and WordPress Core updates visible on live admin pages by default, and never swallows native `"Plugin activated."` or `"Settings saved."` confirmations.
+---
 
-### 🧩 Opt-In Modules
-Start with a clean, flat **WordPress Native** interface (`Notices` | `Settings & Modules`) grouped by plugin, or flip on **Snooze Scheduler** or **Aggressive Capture** in one click.
+## Performance & Architecture
 
-### 📍 Flexible Menu Placement
-Choose a single clean location for Quiet Admin: **Top Admin Bar (Default)** or **Dashboard Sidebar** — no duplicate badges.
-
-### ↩️ Bulk Actions, Ctrl+Z Undo & 14-Day Dismissed View
-Select multiple notices for batch dismiss (and batch snooze when enabled), press **Ctrl+Z** (Cmd+Z on Mac) to immediately undo an accidental dismissal, or restore any notice from the quiet **Dismissed** view within 14 days.
+- **Zero frontend overhead:** Bails early for logged-out visitors, non-admin users, and unrelated `admin-ajax.php` / Heartbeat requests.
+- **Minimal admin payload:** Regular admin pages load a ~4 KB stylesheet and ~6 KB vanilla JS (no jQuery). Full Hub assets load only on the Quiet Admin screen, and the packaged ZIP is ~82 KB.
+- **Bounded database storage:** Uses `autoload = false`, skips repeat `wp_options` writes on unchanged page loads, caches `get_plugins()` in a 1-hour transient, and caps Active (150) and Dismissed (100) buckets separately.
+- **14-day 2-stage retention:** Unread non-critical notices move into `Dismissed` (tagged `Auto-dismissed`) after 14 days, then delete after one more cycle. Active Critical, Core, and Snoozed notices are never auto-dismissed.
+- **Accurate plugin attribution:** Uses PHP callback Reflection on `admin_notices` hooks plus shared-SDK object inspection (Freemius, Themeisle) before falling back to HTML heuristics.
+- **Undo & recovery:** `Ctrl+Z` / `Cmd+Z` undo toast on dismissals, plus restore from the `Dismissed` view.
 
 ---
 
 ## Installation
 
 ### From WordPress Admin
-1. Download `wp-quiet-admin.zip` from the latest release.
-2. In your WordPress admin, navigate to **Plugins → Add New → Upload Plugin**.
-3. Choose `wp-quiet-admin.zip` and click **Install Now**.
-4. Activate the plugin.
+1. Download `wp-quiet-admin.zip` from the [latest release](https://github.com/remarkablepc/WP-Quiet-Admin/releases/latest).
+2. Go to **Plugins -> Add New -> Upload Plugin** and upload `wp-quiet-admin.zip`.
+3. Activate **Quiet Admin for WP**.
 
-### Manual Installation
-1. Clone this repository into `/wp-content/plugins/wp-quiet-admin/`:
-   ```bash
-   git clone https://github.com/remarkablepc/WP-Quiet-Admin.git wp-quiet-admin
-   ```
-2. Activate **Quiet Admin for WP** from the WordPress **Plugins** screen.
-3. Access the notice hub under **Dashboard → Quiet Admin** or from the top WordPress Admin Bar (configurable in **Settings & Modules**).
+### Manual / Git
+```bash
+git clone https://github.com/remarkablepc/WP-Quiet-Admin.git wp-quiet-admin
+```
+Place the `wp-quiet-admin` directory in `/wp-content/plugins/` and activate it from the **Plugins** screen.
 
 ---
 
-## Supporting Open Source Development
+## FAQ
 
-Quiet Admin for WP is 100% free and open-source software under the GPLv2 license. There are no paid feature paywalls, subscription nag screens, or telemetry tracking.
+### Why doesn't Quiet Admin remove ads inside plugin settings pages?
+Quiet Admin only intercepts notices on WordPress's notice hooks (`admin_notices`, etc.) rather than scraping third-party plugin page bodies. Scraping inner settings layouts breaks responsive grids, license forms, save buttons, and plugin JS. Keeping interception strictly to the notice bus avoids breaking other plugins.
 
-If this plugin saves you time and restores sanity to your WordPress workflow, please consider sponsoring development:
-
-* [💖 Sponsor @remarkablepc on GitHub Sponsors](https://github.com/sponsors/remarkablepc?utm_source=wp-quiet-admin&utm_medium=github-readme)
-* [☕ Donate via PayPal / Venmo](https://www.paypal.com/ncp/payment/EKH76RTYHH24S)
-
----
-
-## ❓ Frequently Asked Questions
-
-### Why Notice Managers Do Not Scrape Page Bodies (Why Quiet Admin for WP Doesn't Delete In-Page Sidebars)
-
-It is tempting to think: *"If it looks like an ad or upsell box, why doesn't Quiet Admin for WP just delete it?"*
-
-There is a vital architectural reason why reputable notice managers never blindly scrape or delete elements from inside other plugins' settings bodies.
-
-If Quiet Admin for WP started injecting aggressive DOM scrapers or arbitrary CSS rules to delete sidebars, cards, or layout columns from third-party settings pages, it would inevitably cause catastrophic layout breakage: collapsing responsive grids, deleting license key activation boxes, removing legitimate support links, hiding save buttons, and breaking JavaScript event handlers.
-
-Quiet Admin for WP is engineered as a safe, respectful traffic controller for the WordPress notification bus (`admin_notices`). It silences the floating banners that interrupt your workflow across the dashboard without tampering with the internal anatomy or page layouts of third-party plugin screens.
+### Where can I report bugs or ask questions?
+Open an issue or join the community discussion on [GitHub Discussions](https://github.com/remarkablepc/WP-Quiet-Admin/discussions). This is a free, open-source project maintained in spare time and provided as-is.
 
 ---
 
-## 💬 Community & Peer Discussions
+## Support Development
 
-Have feedback, questions, or ideas to share with fellow WordPress administrators and site owners? You are warmly invited to join the peer-to-peer conversation on **[GitHub Discussions](https://github.com/remarkablepc/WP-Quiet-Admin/discussions)**.
+Quiet Admin for WP is 100% free and open-source (GPLv2) with no Pro paywall, upsells, or telemetry. If it helps keep your sites sane:
 
-*(Note: Quiet Admin for WP is independent, free and open-source software provided as-is without individual, one-on-one technical support. Community members are encouraged to help one another in the discussion forums).*
+- [Sponsor @remarkablepc on GitHub Sponsors](https://github.com/sponsors/remarkablepc?utm_source=wp-quiet-admin&utm_medium=github-readme)
+- [Donate via PayPal / Venmo](https://www.paypal.com/ncp/payment/EKH76RTYHH24S)
 
 ---
 
-## License & Copyright
+## License
 
-Copyright (c) 2026 RemarkablePC / David Hewitt.
-
+Copyright (c) 2026 RemarkablePC / David Hewitt.  
 Licensed under the [GNU General Public License v2.0 or later](LICENSE).
