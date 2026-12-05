@@ -49,118 +49,112 @@ class WP_Quiet_Admin_Admin_Bar {
 			return;
 		}
 
-		if ( ! $this->settings->get( 'show_admin_bar', true ) ) {
+		if ( ! $this->settings->show_in_admin_bar() ) {
 			return;
 		}
 
-		$counts    = $this->notice_manager->get_notice_counts();
-		$hub_url   = admin_url( 'index.php?page=wp-quiet-admin' );
-		$has_high  = ( $counts['high'] > 0 );
-		$has_notices = ( $counts['total'] > 0 );
+		$counts         = $this->notice_manager->get_notice_counts();
+		$hub_url        = admin_url( 'index.php?page=wp-quiet-admin' );
+		$snooze_enabled = $this->settings->is_module_enabled( 'snooze_archive' );
 
 		$icon_html  = '<span class="ab-icon dashicons dashicons-bell"></span>';
 		$title_html = '<span class="ab-label">' . esc_html__( 'Quiet Admin', 'wp-quiet-admin' ) . '</span>';
 
-		// Multi-pill color badges:
-		// 🔴 Red pill: Critical notices
-		// 🟡 Yellow pill: Warnings & Updates
-		// 🟢 Green pill: Muted promotions & other notices
-		$low_and_other = $counts['low'] + $counts['other'];
-		$badges_html   = '<span class="qa-bar-badges-group">';
-
-		if ( $counts['total'] === 0 ) {
-			$badges_html .= '<span class="qa-pill qa-pill-zero">0</span>';
-		} else {
-			if ( $counts['high'] > 0 ) {
-				$badges_html .= '<span class="qa-pill qa-pill-high" title="' . sprintf( esc_attr__( '%d Critical Notices', 'wp-quiet-admin' ), $counts['high'] ) . '">' . absint( $counts['high'] ) . '</span>';
-			}
-			if ( $counts['medium'] > 0 ) {
-				$badges_html .= '<span class="qa-pill qa-pill-medium" title="' . sprintf( esc_attr__( '%d Warnings', 'wp-quiet-admin' ), $counts['medium'] ) . '">' . absint( $counts['medium'] ) . '</span>';
-			}
-			if ( $low_and_other > 0 ) {
-				$badges_html .= '<span class="qa-pill qa-pill-low qa-pill-green" style="background-color:#00a32a !important;color:#ffffff !important;" title="' . sprintf( esc_attr__( '%d Muted Notices', 'wp-quiet-admin' ), $low_and_other ) . '">' . absint( $low_and_other ) . '</span>';
+		// Highest-active-severity single badge: Red (Critical) -> Yellow (Warnings) -> Blue (Core) -> Green (Promos) -> Muted (0)
+		$severity_class = 'is-zero';
+		if ( $counts['total'] > 0 ) {
+			if ( ! empty( $counts['high'] ) ) {
+				$severity_class = 'has-notices qa-pill-high';
+			} elseif ( ! empty( $counts['medium'] ) ) {
+				$severity_class = 'has-notices qa-pill-medium';
+			} elseif ( ! empty( $counts['wordpress'] ) ) {
+				$severity_class = 'has-notices qa-pill-core';
+			} else {
+				$severity_class = 'has-notices qa-pill-low';
 			}
 		}
-		$badges_html .= '</span>';
+		$native_class = 'qa-pill-native ' . $severity_class;
+		$badges_html  = '<span class="qa-bar-badges-group"><span class="' . esc_attr( $native_class ) . '" title="' . sprintf( esc_attr__( '%d Active Notices', 'wp-quiet-admin' ), $counts['total'] ) . '">' . absint( $counts['total'] ) . '</span></span>';
 
-		// Main Toolbar Node: Count pills placed on the right of Quiet Admin
 		$wp_admin_bar->add_node( array(
 			'id'    => 'wp-quiet-admin',
 			'title' => $icon_html . $title_html . $badges_html,
 			'href'  => $hub_url,
 			'meta'  => array(
-				'title' => sprintf( __( 'Quiet Admin: %d active notices (%d critical, %d warnings, %d reviews/promos)', 'wp-quiet-admin' ), $counts['total'], $counts['high'], $counts['medium'], $low_and_other ),
-				'class' => 'wp-quiet-admin-bar-root ' . ( $has_high ? 'has-critical-alerts' : '' ),
+				'title' => sprintf( __( 'Quiet Admin: %d active notices', 'wp-quiet-admin' ), $counts['total'] ),
+				'class' => 'wp-quiet-admin-bar-root qa-bar-theme-native',
 			),
 		) );
 
-		// Sub-item 1: WordPress Core (First in dropdown)
-		$wp_count_badge = $counts['wordpress'];
-		$wp_orb_class   = 'qa-orb-blue';
-		if ( ! empty( $counts['wp_high'] ) && $counts['wp_high'] > 0 ) {
-			$wp_orb_class = 'qa-orb-red';
-		} elseif ( ! empty( $counts['wp_medium'] ) && $counts['wp_medium'] > 0 ) {
-			$wp_orb_class = 'qa-orb-yellow';
-		}
+		// Primary link: All Notices
 		$wp_admin_bar->add_node( array(
 			'parent' => 'wp-quiet-admin',
-			'id'     => 'wp-quiet-admin-wordpress',
-			'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left"><span class="qa-sub-orb ' . esc_attr( $wp_orb_class ) . '"></span> ' . esc_html__( 'WordPress Core', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $wp_count_badge ) . '</span></span>',
-			'href'   => add_query_arg( 'tab', 'wordpress', $hub_url ),
+			'id'     => 'wp-quiet-admin-all',
+			'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left">' . esc_html__( 'All Notices', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $counts['total'] ) . '</span></span>',
+			'href'   => add_query_arg( 'tab', 'all', $hub_url ),
 		) );
 
-		// Sub-item 2: High Priority (Critical)
-		$wp_admin_bar->add_node( array(
-			'parent' => 'wp-quiet-admin',
-			'id'     => 'wp-quiet-admin-high',
-			'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left"><span class="qa-sub-orb qa-orb-red"></span> ' . esc_html__( 'Critical (High)', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $counts['high'] ) . '</span></span>',
-			'href'   => add_query_arg( 'tab', 'high', $hub_url ),
-		) );
+		// Top 5 urgency-sorted one-line notice previews
+		if ( $counts['total'] > 0 ) {
+			$previews = $this->notice_manager->get_active_notice_previews( 5 );
+			foreach ( $previews as $idx => $preview ) {
+				$dot_class = 'qa-orb-green';
+				if ( 'high' === $preview['priority'] ) {
+					$dot_class = 'qa-orb-red';
+				} elseif ( 'medium' === $preview['priority'] ) {
+					$dot_class = 'qa-orb-yellow';
+				}
+				$label = '<span class="qa-bar-preview-line">' .
+					'<span class="qa-preview-dot ' . esc_attr( $dot_class ) . '"></span>' .
+					'<span class="qa-preview-main">' .
+						'<strong class="qa-preview-source">' . esc_html( $preview['source_name'] ) . '</strong>' .
+						( '' !== $preview['summary'] ? ' &mdash; <span class="qa-preview-text">' . esc_html( $preview['summary'] ) . '</span>' : '' ) .
+					'</span>' .
+					'<span class="qa-bar-dismiss-x" role="button" tabindex="0" data-notice-id="' . esc_attr( $preview['id'] ) . '" title="' . esc_attr__( 'Dismiss this notice', 'wp-quiet-admin' ) . '" aria-label="' . esc_attr__( 'Dismiss this notice', 'wp-quiet-admin' ) . '">&times;</span>' .
+					'</span>';
 
-		// Sub-item 3: Warnings & Updates
-		$wp_admin_bar->add_node( array(
-			'parent' => 'wp-quiet-admin',
-			'id'     => 'wp-quiet-admin-medium',
-			'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left"><span class="qa-sub-orb qa-orb-yellow"></span> ' . esc_html__( 'Warnings & Updates', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $counts['medium'] ) . '</span></span>',
-			'href'   => add_query_arg( 'tab', 'medium', $hub_url ),
-		) );
-
-		// Sub-item 4: Reviews & Promos
-		$low_and_other = $counts['low'] + $counts['other'];
-		$wp_admin_bar->add_node( array(
-			'parent' => 'wp-quiet-admin',
-			'id'     => 'wp-quiet-admin-muted',
-			'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left"><span class="qa-sub-orb qa-orb-green"></span> ' . esc_html__( 'Reviews & Promos', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $low_and_other ) . '</span></span>',
-			'href'   => add_query_arg( 'tab', 'muted', $hub_url ),
-		) );
-
-		// Sub-item 5: Snoozed Notices (if any)
-		$snoozed_count = $counts['snoozed'] ?? 0;
-		if ( $snoozed_count > 0 ) {
-			$wp_admin_bar->add_node( array(
-				'parent' => 'wp-quiet-admin',
-				'id'     => 'wp-quiet-admin-snoozed',
-				'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left"><span class="qa-sub-orb qa-orb-purple"></span> ' . esc_html__( 'Snoozed', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $snoozed_count ) . '</span></span>',
-				'href'   => add_query_arg( 'tab', 'snoozed', $hub_url ),
-			) );
+				$wp_admin_bar->add_node( array(
+					'parent' => 'wp-quiet-admin',
+					'id'     => 'wp-quiet-admin-preview-' . $idx,
+					'title'  => $label,
+					'href'   => add_query_arg( 'tab', 'all', $hub_url ),
+					'meta'   => array(
+						'class' => 'qa-bar-preview-item' . ( 0 === $idx ? ' qa-bar-preview-first' : '' ),
+						'title' => $preview['source_name'] . ( '' !== $preview['summary'] ? ': ' . $preview['summary'] : '' ),
+					),
+				) );
+			}
 		}
 
-		// Sub-item 6: Archive (Dismissed)
+		// Optional Module: Snooze Scheduler
+		if ( $snooze_enabled ) {
+			$snoozed_count = $counts['snoozed'] ?? 0;
+			if ( $snoozed_count > 0 ) {
+				$wp_admin_bar->add_node( array(
+					'parent' => 'wp-quiet-admin',
+					'id'     => 'wp-quiet-admin-snoozed',
+					'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left">' . esc_html__( 'Snoozed', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $snoozed_count ) . '</span></span>',
+					'href'   => add_query_arg( array( 'tab' => 'all', 'view' => 'snoozed' ), $hub_url ),
+				) );
+			}
+		}
+
+		// Quiet Dismissed shortcut (shown whenever dismissed notices exist)
 		$archive_count = $counts['dismissed'] ?? 0;
 		if ( $archive_count > 0 ) {
 			$wp_admin_bar->add_node( array(
 				'parent' => 'wp-quiet-admin',
 				'id'     => 'wp-quiet-admin-history',
-				'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left"><span class="qa-sub-orb qa-orb-grey"></span> ' . esc_html__( 'Archive', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $archive_count ) . '</span></span>',
-				'href'   => add_query_arg( 'tab', 'history', $hub_url ),
+				'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left">' . esc_html__( 'Dismissed', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $archive_count ) . '</span></span>',
+				'href'   => add_query_arg( array( 'tab' => 'all', 'view' => 'dismissed' ), $hub_url ),
 			) );
 		}
 
-		// Sub-item 7: Settings
+		// Settings
 		$wp_admin_bar->add_node( array(
 			'parent' => 'wp-quiet-admin',
 			'id'     => 'wp-quiet-admin-settings',
-			'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left"><span class="qa-sub-orb qa-orb-gear"></span> ' . esc_html__( 'Rules & Settings', 'wp-quiet-admin' ) . '</span></span>',
+			'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left">' . esc_html__( 'Settings & Modules', 'wp-quiet-admin' ) . '</span></span>',
 			'href'   => add_query_arg( 'tab', 'settings', $hub_url ),
 		) );
 	}

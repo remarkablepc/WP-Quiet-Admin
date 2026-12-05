@@ -83,11 +83,16 @@ class WP_Quiet_Admin_Classifier {
 
 		$tags = array();
 
-		// 1. Detect standard WordPress notice CSS classes
-		$has_error_class   = ( false !== strpos( $lower_html, 'notice-error' ) || false !== strpos( $lower_html, ' error ' ) || preg_match( '/\b(notice-error|error)\b/', $lower_html ) );
-		$has_warning_class = ( false !== strpos( $lower_html, 'notice-warning' ) || false !== strpos( $lower_html, 'update-nag' ) );
-		$has_info_class    = ( false !== strpos( $lower_html, 'notice-info' ) );
-		$has_success_class = ( false !== strpos( $lower_html, 'notice-success' ) || false !== strpos( $lower_html, 'updated' ) );
+		// 1. Detect standard WordPress notice CSS classes (inspect class="..." attributes only,
+		// so words like "error" inside URLs, IDs, or body text never falsely trigger Critical).
+		$class_attr_str = '';
+		if ( preg_match_all( '/\bclass=["\']([^"\']+)["\']/i', $lower_html, $class_matches ) ) {
+			$class_attr_str = ' ' . implode( ' ', $class_matches[1] ) . ' ';
+		}
+		$has_error_class   = (bool) preg_match( '/(?<![a-z0-9\-_])(notice-error|error)(?![a-z0-9\-_])/', $class_attr_str );
+		$has_warning_class = (bool) preg_match( '/(?<![a-z0-9\-_])(notice-warning|update-nag)(?![a-z0-9\-_])/', $class_attr_str );
+		$has_info_class    = (bool) preg_match( '/(?<![a-z0-9\-_])notice-info(?![a-z0-9\-_])/', $class_attr_str );
+		$has_success_class = (bool) preg_match( '/(?<![a-z0-9\-_])(notice-success|updated)(?![a-z0-9\-_])/', $class_attr_str );
 
 		// 2. Check for Low Priority (Marketing, Upsells, Reviews)
 		$low_score = 0;

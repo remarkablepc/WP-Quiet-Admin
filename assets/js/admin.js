@@ -5,15 +5,6 @@
 	'use strict';
 
 	$(document).ready(function () {
-		// 1. Defensively silence isolated client-rendered review prompts (e.g. React/Vue SPAs)
-		initSpaReviewSuppression();
-
-		// 1b. Sweep and capture late/JS-injected admin & dashboard notices into the Notice Hub
-		initLateNoticeSweep();
-
-		// 2. Synchronize dismissals from passed-through notices across standard admin screens
-		initPassthroughDismissalSync();
-
 		// Only run hub page logic if on the Quiet Admin hub screen
 		if (typeof wpQuietAdminData !== 'undefined' && !wpQuietAdminData.isHubPage && $('.wp-quiet-admin-wrap').length === 0) {
 			return;
@@ -24,12 +15,10 @@
 
 		initDismissNotice();
 		initDismissTab();
-		initClearAll();
 		initQuickFilters();
 		initSettingsCheckboxes();
-		initCollapsibleSections();
-		initWpSubfilters();
-		initMutedSubfilters();
+		initPluginTableFilter();
+		initAllSubfilters();
 		initHistorySubfilters();
 		initSnooze();
 		initUnsnooze();
@@ -38,45 +27,50 @@
 		initPurgeHistory();
 		initBulkActions();
 		initWakeAll();
+		syncAdminBarCountOnLoad();
 	});
 
 	/**
-	 * Defensively hides isolated client-rendered review prompts (e.g. React/Vue SPAs)
-	 * that bypass PHP admin_notices output buffering, without altering page layouts.
+	 * Keep the Admin Bar & sidebar badge in sync with the rendered Hub count on load
+	 * (notices captured during admin_notices on the Hub page fire after admin_bar_menu).
 	 */
-	function initSpaReviewSuppression() {
-		var selectors = [
-			'.cff-review-notice',
-			'.cff_review_notice',
-			'.cff_review_notice_step_1',
-			'.sbi-review-notice',
-			'.sbi_review_notice',
-			'.sb-review-notice',
-			'.cff-notice-alert',
-			'#cff-admin-app .cff-review-notice',
-			'#sbi-admin-app .sbi-review-notice',
-			'#cff-admin-app .cff_review_notice',
-			'#sbi-admin-app .sbi_review_notice',
-			'.wpforms-admin-notice',
-			'.wpforms-dash-widget-upgrade-overlay',
-			'.monsterinsights-notice',
-			'.monsterinsights-upsell-overlay',
-			'.aioseo-notice',
-			'.sb-fs-notice'
-		];
+	function syncAdminBarCountOnLoad() {
+		var $tabBadge = $('.qa-tab-all .qa-tab-badge');
+		if (!$tabBadge.length) {
+			return;
+		}
+		var totalCount = parseInt($tabBadge.text(), 10);
+		if (isNaN(totalCount) || totalCount < 0) {
+			return;
+		}
+		var $nativePill = $('#wp-admin-bar-wp-quiet-admin .qa-pill-native');
+		if ($nativePill.length) {
+			$nativePill.text(totalCount)
+				.removeClass('qa-pill-high qa-pill-medium qa-pill-core qa-pill-low')
+				.toggleClass('has-notices', totalCount > 0)
+				.toggleClass('is-zero', totalCount === 0);
 
-		var selectorStr = selectors.join(',');
-
-		// Immediate hide
-		$(selectorStr).hide();
-
-		// If a modern SPA container exists, observe child additions to catch deferred renders
-		var appContainer = document.querySelector('#cff-admin-app, #sbi-admin-app, #sb-admin-app');
-		if (appContainer && window.MutationObserver) {
-			var observer = new MutationObserver(function () {
-				$(selectorStr, appContainer).hide();
-			});
-			observer.observe(appContainer, { childList: true, subtree: true });
+			if (totalCount > 0) {
+				var $subBar = $('.qa-all-subsubsub');
+				var highCount = parseInt(($subBar.find('[data-filter="high"] .count').text() || '').replace(/\D+/g, ''), 10) || 0;
+				var medCount  = parseInt(($subBar.find('[data-filter="medium"] .count').text() || '').replace(/\D+/g, ''), 10) || 0;
+				var coreCount = parseInt(($subBar.find('[data-filter="wordpress"] .count').text() || '').replace(/\D+/g, ''), 10) || 0;
+				if (highCount > 0) {
+					$nativePill.addClass('qa-pill-high');
+				} else if (medCount > 0) {
+					$nativePill.addClass('qa-pill-medium');
+				} else if (coreCount > 0) {
+					$nativePill.addClass('qa-pill-core');
+				} else {
+					$nativePill.addClass('qa-pill-low');
+				}
+			}
+		}
+		$('#wp-admin-bar-wp-quiet-admin-all .qa-sub-count').text(totalCount);
+		var $nativeSideBubble = $('#adminmenu a[href*="wp-quiet-admin"] .update-plugins');
+		if ($nativeSideBubble.length) {
+			$nativeSideBubble.find('.plugin-count').text(totalCount);
+			$nativeSideBubble.toggle(totalCount > 0);
 		}
 	}
 
@@ -92,6 +86,41 @@
 			e.preventDefault();
 			var $card = $(this).closest('.qa-notice-card');
 			$card.find('.qa-btn-dismiss').trigger('click');
+		});
+
+		$(document).on('click', '.qa-bar-dismiss-x', function (e) {
+			e.preventDefault();
+			e.stopPropagation();
+
+			var $x = $(this);
+			var noticeId = $x.data('notice-id');
+			if (!noticeId) {
+				return;
+			}
+
+			var $li = $x.closest('li');
+			$li.css('opacity', 0.4);
+
+			$.post(
+				wpQuietAdminData.ajaxUrl,
+				{
+					action: 'wp_quiet_admin_dismiss',
+					notice_id: noticeId,
+					nonce: wpQuietAdminData.nonce,
+				},
+				function (response) {
+					if (response && response.success) {
+						$li.remove();
+						$('.qa-notice-card[data-notice-id="' + noticeId + '"]').slideUp(200, function () {
+							$(this).remove();
+							checkEmptyState();
+						});
+						updateBadgeCounters(response.data.counts);
+					} else {
+						$li.css('opacity', '');
+					}
+				}
+			);
 		});
 
 		$(document).on('click', '.qa-btn-dismiss', function (e) {
@@ -148,6 +177,7 @@
 			if (!tab) return;
 
 			var tabNames = {
+				non_critical: 'non-critical notices (Critical alerts will remain untouched)',
 				wordpress: 'WordPress Core notices',
 				high: 'Critical notices',
 				medium: 'Warnings & Updates',
@@ -155,12 +185,14 @@
 			};
 			var label = tabNames[tab] || 'notices in this tab';
 
-			if (!confirm('Are you sure you want to dismiss all ' + label + '? They will be moved to the Archive where you can restore them at any time.')) {
+			if (!confirm('Are you sure you want to dismiss all ' + label + '?')) {
 				return;
 			}
 
 			$btn.prop('disabled', true);
-			var $cards = $('.qa-notices-grid .qa-notice-card');
+			var $cards = (tab === 'non_critical')
+				? $('.qa-notices-grid .qa-notice-card').not('.qa-card-high')
+				: $('.qa-notices-grid .qa-notice-card');
 			var $cardsClone = $cards.clone(true);
 			var $parentGrid = $('.qa-notices-grid');
 
@@ -188,43 +220,54 @@
 				$btn.prop('disabled', false);
 			});
 		});
-	}
 
-	/**
-	 * Handle Clear All notices.
-	 */
-	function initClearAll() {
-		$('.qa-btn-clear-all').on('click', function (e) {
+		// Per-plugin Dismiss All (inside expanded plugin box footer only)
+		$(document).on('click', '.qa-btn-dismiss-plugin', function (e) {
 			e.preventDefault();
-
-			if (!confirm(wpQuietAdminData.strings.confirmClear)) {
-				return;
-			}
-
 			var $btn = $(this);
-			$btn.prop('disabled', true);
+			var $group = $btn.closest('.qa-plugin-group');
+			var $cards = $group.find('.qa-notice-card:visible');
+			var ids = [];
+			$cards.each(function () {
+				var nid = $(this).data('notice-id');
+				if (nid) ids.push(nid);
+			});
+			if (!ids.length) return;
+
+			var pluginName = $group.find('.qa-plugin-group-title strong').first().text().trim() || 'this plugin';
+			$btn.prop('disabled', true).text('Dismissing...');
+
+			var $groupClone = $group.clone(true);
+			var $parentGrid = $('.qa-notices-grid');
 
 			$.post(
 				wpQuietAdminData.ajaxUrl,
 				{
-					action: 'wp_quiet_admin_clear_all',
+					action: 'wp_quiet_admin_bulk_dismiss',
+					notice_ids: ids,
 					nonce: wpQuietAdminData.nonce,
 				},
 				function (response) {
 					if (response && response.success) {
-						$('.qa-notices-grid').slideUp(200, function () {
+						$cards.slideUp(200, function () {
 							$(this).remove();
 							checkEmptyState();
 						});
 						updateBadgeCounters(response.data.counts);
+						showUndoToast(
+							null,
+							$groupClone,
+							$parentGrid,
+							'Dismissed ' + ids.length + ' notices from ' + pluginName + '.',
+							response.data.dismissed_ids || ids
+						);
 					} else {
-						$btn.prop('disabled', false);
-						alert((response.data && response.data.message) || 'Error clearing notices.');
+						$btn.prop('disabled', false).text('Dismiss All (' + ids.length + ')');
+						alert((response.data && response.data.message) || 'Error dismissing notices.');
 					}
 				}
-			).fail(function (xhr) {
-				$btn.prop('disabled', false);
-				alert((xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message) || 'Error clearing notices.');
+			).fail(function () {
+				$btn.prop('disabled', false).text('Dismiss All (' + ids.length + ')');
 			});
 		});
 	}
@@ -236,9 +279,10 @@
 		// Show in Admin / Pass-Through Toggle
 		$(document).on('click', '.qa-btn-whitelist', function (e) {
 			e.preventDefault();
+			e.stopPropagation();
 			var $btn = $(this);
-			var $card = $btn.closest('.qa-notice-card');
-			var slug = $card.data('plugin-slug');
+			var $container = $btn.closest('.qa-plugin-group, .qa-notice-card');
+			var slug = $container.data('plugin-slug');
 
 			if (!slug) return;
 
@@ -259,9 +303,9 @@
 					$btn.prop('disabled', false);
 					if (response && response.success) {
 						if (isCurrentlyActive) {
-							$btn.removeClass('is-active button-primary').html('<span class="dashicons dashicons-visibility"></span> Show in Admin');
+							$btn.removeClass('is-active').text('Show in Admin');
 						} else {
-							$btn.addClass('is-active button-primary').html('<span class="dashicons dashicons-yes"></span> Showing in Admin');
+							$btn.addClass('is-active').text('Showing in Admin');
 						}
 					} else {
 						$btn.text(isCurrentlyActive ? 'Showing in Admin' : 'Show in Admin');
@@ -271,16 +315,17 @@
 			);
 		});
 
-		// Blacklist Plugin
+		// Mute Non-Critical Plugin Notices
 		$(document).on('click', '.qa-btn-blacklist', function (e) {
 			e.preventDefault();
+			e.stopPropagation();
 			var $btn = $(this);
-			var $card = $btn.closest('.qa-notice-card');
-			var slug = $card.data('plugin-slug');
+			var $container = $btn.closest('.qa-plugin-group, .qa-notice-card');
+			var slug = $container.data('plugin-slug');
 
 			if (!slug) return;
 
-			$btn.prop('disabled', true).text('Blacklisting...');
+			$btn.prop('disabled', true).text('Muting...');
 
 			$.post(
 				wpQuietAdminData.ajaxUrl,
@@ -292,16 +337,22 @@
 				},
 				function (response) {
 					if (response && response.success) {
-						// Fade out and remove all cards for this blacklisted plugin
-						$('.qa-notice-card[data-plugin-slug="' + slug + '"]').slideUp(250, function () {
-							$(this).remove();
-							checkEmptyState();
-						});
+						// Fade out and remove all non-critical cards for this plugin (Critical alerts remain visible)
+						var $targets = $('.qa-notice-card[data-plugin-slug="' + slug + '"]').not('.qa-card-high');
+						if ($targets.length) {
+							$targets.slideUp(200, function () {
+								$(this).remove();
+								syncPluginGroups();
+								checkEmptyState();
+							});
+						} else {
+							$btn.prop('disabled', false).text('Muted (Critical Only)');
+						}
 						if (response.data && response.data.counts) {
 							updateBadgeCounters(response.data.counts);
 						}
 					} else {
-						$btn.prop('disabled', false).text('Blacklist Plugin');
+						$btn.prop('disabled', false).text('Mute Non-Critical');
 					}
 				}
 			);
@@ -322,43 +373,45 @@
 	}
 
 	/**
-	 * Interactive sub-filter pills inside WordPress Core tab.
+	 * Client-side instant filter for the Per-Plugin Notice Rules table.
 	 */
-	function initWpSubfilters() {
-		$(document).on('click', '.qa-wp-filter-btn', function (e) {
-			e.preventDefault();
-			var $btn = $(this);
-			var filter = $btn.data('filter');
-
-			$('.qa-wp-filter-btn').removeClass('is-active');
-			$btn.addClass('is-active');
-
-			if (filter === 'all') {
-				$('.qa-notices-grid .qa-notice-card').fadeIn(150);
-			} else {
-				$('.qa-notices-grid .qa-notice-card').hide();
-				$('.qa-notices-grid .qa-notice-card.qa-card-' + filter).fadeIn(150);
-			}
+	function initPluginTableFilter() {
+		$(document).on('input search', '#qa-plugin-filter', function () {
+			var query = ($(this).val() || '').toLowerCase().trim();
+			$('.qa-plugins-table tbody tr').each(function () {
+				var $row = $(this);
+				if ($row.find('td[colspan]').length) {
+					return;
+				}
+				var text = $row.text().toLowerCase();
+				$row.toggle(!query || text.indexOf(query) !== -1);
+			});
 		});
 	}
 
 	/**
-	 * Interactive sub-filter pills inside Muted Notices tab.
+	 * Interactive native .subsubsub filter links inside the default 1-tab Notices view.
 	 */
-	function initMutedSubfilters() {
-		$(document).on('click', '.qa-muted-filter-btn', function (e) {
+	function initAllSubfilters() {
+		$(document).on('click', '.qa-all-filter-link', function (e) {
 			e.preventDefault();
-			var $btn = $(this);
-			var filter = $btn.data('filter');
+			var $link = $(this);
+			var filter = $link.data('filter');
 
-			$('.qa-muted-filter-btn').removeClass('is-active');
-			$btn.addClass('is-active');
+			$('.qa-all-filter-link').removeClass('current');
+			$link.addClass('current');
 
 			if (filter === 'all') {
-				$('.qa-notices-grid .qa-notice-card').fadeIn(150);
+				$('.qa-plugin-group').show();
+				$('.qa-notices-grid .qa-notice-card').show();
 			} else {
 				$('.qa-notices-grid .qa-notice-card').hide();
-				$('.qa-notices-grid .qa-notice-card[data-priority="' + filter + '"]').fadeIn(150);
+				$('.qa-notices-grid .qa-notice-card[data-all-group="' + filter + '"]').show();
+				$('.qa-plugin-group').each(function () {
+					var $group = $(this);
+					var hasVisible = $group.find('.qa-notice-card[data-all-group="' + filter + '"]').length > 0;
+					$group.toggle(hasVisible);
+				});
 			}
 		});
 	}
@@ -473,7 +526,7 @@
 	}
 
 	/**
-	 * Handle Unsnooze / Wake Up Now from Archive Tab.
+	 * Handle Unsnooze / Wake Up from inline Snoozed view.
 	 */
 	function initUnsnooze() {
 		$(document).on('click', '.qa-btn-unsnooze', function (e) {
@@ -498,10 +551,19 @@
 						$card.slideUp(200, function () {
 							$(this).remove();
 							updateBadgeCounters(response.data.counts);
-							checkEmptyState();
+							if ($('.qa-snoozed-list-box .qa-snoozed-row').length === 0) {
+								$('.qa-snoozed-list-box').replaceWith(
+									'<div class="qa-empty-state">' +
+									'  <div class="qa-empty-icon"><span class="dashicons dashicons-clock"></span></div>' +
+									'  <h3>No Snoozed Notices</h3>' +
+									'  <p>You have no notices currently sleeping. Snooze any notice from Collected Notices to set a reminder.</p>' +
+									'</div>'
+								);
+								$('.qa-btn-wake-all').prop('disabled', true);
+							}
 						});
 					} else {
-						$btn.prop('disabled', false).text('Wake Up Now');
+						$btn.prop('disabled', false).text('Wake Up');
 						alert((response.data && response.data.message) || 'Error waking notice.');
 					}
 				}
@@ -634,7 +696,7 @@
 	}
 
 	/**
-	 * Handle Restore Notice from Dismissed Archive Tab.
+	 * Handle Restore Notice from inline Dismissed view.
 	 */
 	function initRestoreNotice() {
 		$(document).on('click', '.qa-btn-restore', function (e) {
@@ -659,10 +721,19 @@
 						$card.slideUp(200, function () {
 							$(this).remove();
 							updateBadgeCounters(response.data.counts);
-							checkEmptyState();
+							if ($('.qa-dismissed-list-box .qa-history-row').length === 0) {
+								$('.qa-dismissed-list-box').replaceWith(
+									'<div class="qa-empty-state">' +
+									'  <div class="qa-empty-icon"><span class="dashicons dashicons-backup"></span></div>' +
+									'  <h3>No Dismissed Notices</h3>' +
+									'  <p>Notices you dismiss appear here temporarily in case you want to restore them.</p>' +
+									'</div>'
+								);
+								$('.qa-btn-purge-history').prop('disabled', true);
+							}
 						});
 					} else {
-						$btn.prop('disabled', false).text('Restore Notice');
+						$btn.prop('disabled', false).text('Restore');
 					}
 				}
 			);
@@ -670,12 +741,12 @@
 	}
 
 	/**
-	 * Handle Purge Dismissed Archive from History Tab.
+	 * Handle Clear Dismissed from inline Dismissed view.
 	 */
 	function initPurgeHistory() {
 		$(document).on('click', '.qa-btn-purge-history', function (e) {
 			e.preventDefault();
-			if (!confirm('Are you sure you want to permanently clear all dismissed notices from the archive?')) {
+			if (!confirm('Are you sure you want to permanently clear all dismissed notices?')) {
 				return;
 			}
 			var $btn = $(this);
@@ -689,19 +760,22 @@
 				},
 				function (response) {
 					if (response && response.success) {
-						$('.qa-notices-grid').slideUp(200, function () {
-							$(this).remove();
-							checkEmptyState();
-						});
+						$('.qa-dismissed-list-box').replaceWith(
+							'<div class="qa-empty-state">' +
+							'  <div class="qa-empty-icon"><span class="dashicons dashicons-backup"></span></div>' +
+							'  <h3>No Dismissed Notices</h3>' +
+							'  <p>Notices you dismiss appear here temporarily in case you want to restore them.</p>' +
+							'</div>'
+						);
 						updateBadgeCounters(response.data.counts);
 					} else {
 						$btn.prop('disabled', false);
-						alert((response.data && response.data.message) || 'Error purging archive.');
+						alert((response.data && response.data.message) || 'Error clearing dismissed notices.');
 					}
 				}
 			).fail(function (xhr) {
 				$btn.prop('disabled', false);
-				alert((xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message) || 'Error purging archive.');
+				alert((xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message) || 'Error clearing dismissed notices.');
 			});
 		});
 	}
@@ -892,7 +966,6 @@
 
 			var $btn = $(this);
 			$btn.prop('disabled', true);
-			var $cards = $('.qa-notices-grid .qa-notice-card');
 
 			$.post(
 				wpQuietAdminData.ajaxUrl,
@@ -902,10 +975,13 @@
 				},
 				function (response) {
 					if (response && response.success) {
-						$cards.slideUp(250, function () {
-							$(this).remove();
-							checkEmptyState();
-						});
+						$('.qa-snoozed-list-box').replaceWith(
+							'<div class="qa-empty-state">' +
+							'  <div class="qa-empty-icon"><span class="dashicons dashicons-clock"></span></div>' +
+							'  <h3>No Snoozed Notices</h3>' +
+							'  <p>You have no notices currently sleeping. Snooze any notice from Collected Notices to set a reminder.</p>' +
+							'</div>'
+						);
 						updateBadgeCounters(response.data.counts);
 					} else {
 						$btn.prop('disabled', false);
@@ -919,101 +995,90 @@
 	}
 
 	/**
-	 * Update badges across UI, Tabs, and Toolbar.
+	 * Update badges across UI, Tabs, inline .subsubsub filters, and Toolbar.
 	 */
 	function updateBadgeCounters(counts) {
 		if (!counts) return;
 
-		// Update Admin Bar multi-pill badges
-		var $badgesGroup = $('#wpadminbar .qa-bar-badges-group');
-		if ($badgesGroup.length) {
-			var lowAndOther = (counts.low || 0) + (counts.other || 0);
-			var html = '';
+		var totalCount = counts.total || 0;
 
-			if (counts.total === 0) {
-				html = '<span class="qa-pill qa-pill-zero">0</span>';
-				$('#wpadminbar .wp-quiet-admin-bar-root').removeClass('has-critical-alerts');
-			} else {
-				if (counts.high > 0) {
-					html += '<span class="qa-pill qa-pill-high" title="' + counts.high + ' Critical Notices">' + counts.high + '</span>';
-					$('#wpadminbar .wp-quiet-admin-bar-root').addClass('has-critical-alerts');
+		// Update native single count badge in Admin Bar (highest active severity color)
+		var $nativePill = $('#wp-admin-bar-wp-quiet-admin .qa-pill-native');
+		if ($nativePill.length) {
+			$nativePill.text(totalCount)
+				.removeClass('qa-pill-high qa-pill-medium qa-pill-core qa-pill-low')
+				.toggleClass('has-notices', totalCount > 0)
+				.toggleClass('is-zero', totalCount === 0);
+
+			if (totalCount > 0) {
+				if ((counts.high || 0) > 0) {
+					$nativePill.addClass('qa-pill-high');
+				} else if ((counts.medium || 0) > 0) {
+					$nativePill.addClass('qa-pill-medium');
+				} else if ((counts.wordpress || 0) > 0) {
+					$nativePill.addClass('qa-pill-core');
 				} else {
-					$('#wpadminbar .wp-quiet-admin-bar-root').removeClass('has-critical-alerts');
-				}
-
-				if (counts.medium > 0) {
-					html += '<span class="qa-pill qa-pill-medium" title="' + counts.medium + ' Warnings">' + counts.medium + '</span>';
-				}
-
-				if (lowAndOther > 0) {
-					html += '<span class="qa-pill qa-pill-low qa-pill-green" style="background-color:#00a32a !important;color:#ffffff !important;" title="' + lowAndOther + ' Muted Notices">' + lowAndOther + '</span>';
+					$nativePill.addClass('qa-pill-low');
 				}
 			}
-
-			$badgesGroup.html(html);
 		}
 
-		// Update sub-items in toolbar dropdown
-		$('#wp-admin-bar-wp-quiet-admin-high .qa-sub-count').text(counts.high || 0);
-		$('#wp-admin-bar-wp-quiet-admin-medium .qa-sub-count').text(counts.medium || 0);
-		$('#wp-admin-bar-wp-quiet-admin-muted .qa-sub-count').text(lowAndOther);
+		// Update native WordPress sidebar bubble
+		var $nativeSideBubble = $('#adminmenu a[href*="wp-quiet-admin"] .update-plugins');
+		if ($nativeSideBubble.length) {
+			$nativeSideBubble.find('.plugin-count').text(totalCount);
+			if (totalCount === 0) {
+				$nativeSideBubble.hide();
+			} else {
+				$nativeSideBubble.show();
+			}
+		}
+
+		// Update Admin Bar dropdown counts
+		$('#wp-admin-bar-wp-quiet-admin-all .qa-sub-count').text(totalCount);
 		$('#wp-admin-bar-wp-quiet-admin-snoozed .qa-sub-count').text(counts.snoozed || 0);
 		$('#wp-admin-bar-wp-quiet-admin-history .qa-sub-count').text(counts.dismissed || 0);
 
-		// Update WordPress Core sub-item in toolbar dropdown
-		if ($('#wp-admin-bar-wp-quiet-admin-wordpress').length) {
-			var wpCount = counts.wordpress || 0;
-			$('#wp-admin-bar-wp-quiet-admin-wordpress .qa-sub-count').text(wpCount);
-			var $orb = $('#wp-admin-bar-wp-quiet-admin-wordpress .qa-sub-orb');
-			$orb.removeClass('qa-orb-red qa-orb-yellow qa-orb-blue');
-			if (counts.wp_high > 0) {
-				$orb.addClass('qa-orb-red');
-			} else if (counts.wp_medium > 0) {
-				$orb.addClass('qa-orb-yellow');
+		// Update Tab badges & quiet Snoozed / Dismissed (.subsubsub) counters
+		$('.qa-tab-all .qa-tab-badge').text(totalCount).toggleClass('has-count', totalCount > 0);
+		var snoozedCount = counts.snoozed || 0;
+		var $snoozedLi = $('.qa-subsubsub-snoozed');
+		if ($snoozedLi.length) {
+			$snoozedLi.find('.count').text('(' + snoozedCount + ')');
+			if (snoozedCount > 0 || $snoozedLi.find('.qa-snoozed-view-link').hasClass('current')) {
+				$snoozedLi.show();
 			} else {
-				$orb.addClass('qa-orb-blue');
+				$snoozedLi.hide();
+			}
+		}
+		var dismissedCount = counts.dismissed || 0;
+		var $dismissedLi = $('.qa-subsubsub-dismissed');
+		if ($dismissedLi.length) {
+			$dismissedLi.find('.count').text('(' + dismissedCount + ')');
+			if (dismissedCount > 0 || $dismissedLi.find('.qa-dismissed-view-link').hasClass('current')) {
+				$dismissedLi.show();
+			} else {
+				$dismissedLi.hide();
 			}
 		}
 
-		// Update Tab badges
-		$('.qa-tab-high .qa-tab-badge').text(counts.high || 0).toggleClass('has-count', (counts.high || 0) > 0);
-		$('.qa-tab-medium .qa-tab-badge').text(counts.medium || 0).toggleClass('has-count', (counts.medium || 0) > 0);
-		$('.qa-tab-muted .qa-tab-badge, .qa-tab-promos .qa-tab-badge').text(lowAndOther).toggleClass('has-count', lowAndOther > 0);
-		$('.qa-tab-snoozed .qa-tab-badge').text(counts.snoozed || 0).toggleClass('has-count', (counts.snoozed || 0) > 0);
-		$('.qa-tab-history .qa-tab-badge').text(counts.dismissed || 0).toggleClass('has-count', (counts.dismissed || 0) > 0);
-
-		// Update WordPress Core Tab multi-pills in tab header
-		var $wpTabPills = $('.qa-tab-wordpress .qa-tab-pills-group');
-		if ($wpTabPills.length) {
+		// Update inline .subsubsub filter counts inside Notices tab
+		var $subBar = $('.qa-all-subsubsub');
+		if ($subBar.length) {
 			var wpTotal = counts.wordpress || 0;
-			var wpBlue = (counts.wp_other || 0) + (counts.wp_low || 0);
-			var wpHtml = '';
-			if (wpTotal === 0) {
-				wpHtml = '<span class="qa-tab-pill pill-zero">0</span>';
-			} else {
-				if (counts.wp_high > 0) {
-					wpHtml += '<span class="qa-tab-pill pill-red" title="' + counts.wp_high + ' Critical">' + counts.wp_high + '</span>';
-				}
-				if (counts.wp_medium > 0) {
-					wpHtml += '<span class="qa-tab-pill pill-yellow" title="' + counts.wp_medium + ' Updates">' + counts.wp_medium + '</span>';
-				}
-				if (wpBlue > 0) {
-					wpHtml += '<span class="qa-tab-pill pill-blue" title="' + wpBlue + ' Announcements">' + wpBlue + '</span>';
-				}
-			}
-			$wpTabPills.html(wpHtml);
+			var highNonCore = Math.max(0, (counts.high || 0) - (counts.wp_high || 0));
+			var medNonCore = Math.max(0, (counts.medium || 0) - (counts.wp_medium || 0));
+			var mutedNonCore = Math.max(0, totalCount - wpTotal - highNonCore - medNonCore);
+
+			$subBar.find('.qa-all-filter-link[data-filter="all"] .count').text('(' + totalCount + ')');
+			$subBar.find('.qa-all-filter-link[data-filter="high"] .count').text('(' + highNonCore + ')');
+			$subBar.find('.qa-all-filter-link[data-filter="medium"] .count').text('(' + medNonCore + ')');
+			$subBar.find('.qa-all-filter-link[data-filter="wordpress"] .count').text('(' + wpTotal + ')');
+			$subBar.find('.qa-all-filter-link[data-filter="muted"] .count').text('(' + mutedNonCore + ')');
+
+			var nonCriticalRemaining = Math.max(0, totalCount - (counts.high || 0));
+			$('.qa-btn-dismiss-tab[data-tab="non_critical"]').prop('disabled', nonCriticalRemaining === 0);
 		}
-
-		// Update WordPress subfilter counts
-		$('.qa-wp-filter-btn[data-filter="all"] .qa-filter-count').text(counts.wordpress || 0);
-		$('.qa-wp-filter-btn[data-filter="high"] .qa-filter-count').text(counts.wp_high || 0);
-		$('.qa-wp-filter-btn[data-filter="medium"] .qa-filter-count').text(counts.wp_medium || 0);
-		$('.qa-wp-filter-btn[data-filter="other"] .qa-filter-count').text((counts.wp_other || 0) + (counts.wp_low || 0));
-
-		// Update Reviews & Promos subfilter counts
-		$('.qa-muted-filter-btn[data-filter="all"] .qa-filter-count').text(lowAndOther);
-		$('.qa-muted-filter-btn[data-filter="low"] .qa-filter-count').text(counts.low || 0);
-		$('.qa-muted-filter-btn[data-filter="other"] .qa-filter-count').text(counts.other || 0);
 
 		// Update Archive subfilter counts
 		var archiveTotal = counts.dismissed || 0;
@@ -1021,292 +1086,46 @@
 		if (archiveTotal === 0) {
 			$('.qa-history-filter-btn .qa-filter-count').text(0);
 		}
+	}
 
-		// Update Left Sidebar Menu multi-pill badges (#adminmenu)
-		var $sideGroup = $('#adminmenu a[href*="wp-quiet-admin"] .qa-sidebar-badge-group');
-		if ($sideGroup.length) {
-			var sideLowOther = (counts.low || 0) + (counts.other || 0);
-			var sideHtml = '';
-			if (counts.high > 0) {
-				sideHtml += '<span class="qa-side-pill pill-red" style="background-color:#d63638;color:#ffffff;display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;line-height:18px;height:18px;min-width:18px;text-align:center;box-sizing:border-box;">' + counts.high + '</span>';
-			}
-			if (counts.medium > 0) {
-				sideHtml += '<span class="qa-side-pill pill-yellow" style="background-color:#dba617;color:#1d2327;display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;line-height:18px;height:18px;min-width:18px;text-align:center;box-sizing:border-box;">' + counts.medium + '</span>';
-			}
-			if (sideLowOther > 0) {
-				sideHtml += '<span class="qa-side-pill pill-green" style="background-color:#00a32a;color:#ffffff;display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;line-height:18px;height:18px;min-width:18px;text-align:center;box-sizing:border-box;">' + sideLowOther + '</span>';
-			}
-			$sideGroup.html(sideHtml);
-			if (counts.total === 0) {
-				$sideGroup.hide();
+	/**
+	 * Keep plugin group counters accurate and remove empty plugin boxes after dismissals.
+	 */
+	function syncPluginGroups() {
+		$('.qa-plugin-group').each(function () {
+			var $group = $(this);
+			var remaining = $group.find('.qa-notice-card').length;
+			if (remaining === 0) {
+				$group.remove();
 			} else {
-				$sideGroup.show();
+				$group.find('.qa-group-count').text('(' + remaining + ')');
+				if (remaining < 2) {
+					$group.find('.qa-btn-dismiss-plugin').remove();
+					if ($group.find('.qa-plugin-group-footer-left button').length === 0) {
+						$group.find('.qa-plugin-group-footer').remove();
+					}
+				} else {
+					$group.find('.qa-btn-dismiss-plugin').text('Dismiss All (' + remaining + ')');
+				}
 			}
-		}
+		});
 	}
 
 	/**
 	 * Check if current tab is empty and display empty state.
 	 */
 	function checkEmptyState() {
+		syncPluginGroups();
 		if ($('.qa-notices-grid .qa-notice-card').length === 0 && $('.qa-empty-state').length === 0) {
 			var emptyHtml =
 				'<div class="qa-empty-state">' +
 				'  <div class="qa-empty-icon"><span class="dashicons dashicons-yes-alt"></span></div>' +
-				'  <h3>All Quiet Here!</h3>' +
-				'  <p>No active notices found in this category. Enjoy the distraction-free dashboard.</p>' +
+				'  <h3>All Quiet Here</h3>' +
+				'  <p>No active notices right now. Enjoy your distraction-free dashboard.</p>' +
 				'</div>';
 
 			$('.qa-tab-content-area').append(emptyHtml);
-			$('.qa-btn-clear-all').prop('disabled', true);
 			$('.qa-btn-dismiss-tab').prop('disabled', true);
-		}
-	}
-	/**
-	 * Formula Rate Shipping styled collapsible section cards.
-	 * Smooth slideToggle, localStorage persistence, and live summary updates.
-	 */
-	function initCollapsibleSections() {
-		var $cards = $('.formula-section-card');
-		if (!$cards.length) { return; }
-
-		var storeKey = 'wpqaSettingsSections_v2';
-		var state = {};
-		try { state = JSON.parse(window.localStorage.getItem(storeKey)) || {}; } catch (e) { state = {}; }
-
-		function saveState() {
-			try { window.localStorage.setItem(storeKey, JSON.stringify(state)); } catch (e) {}
-		}
-
-		// Initial open/closed setup
-		$cards.each(function (i) {
-			var $card = $(this);
-			var sectionId = $card.attr('data-qa-section') || ('section_' + i);
-			$card.data('qaSectionId', sectionId);
-
-			// Section 1 (index 0) open by default; others collapsed unless stored otherwise
-			var isOpen = (typeof state[sectionId] !== 'undefined') ? !!state[sectionId] : (i === 0);
-			if (isOpen) {
-				$card.removeClass('is-collapsed');
-				$card.find('.card-body').show();
-			} else {
-				$card.addClass('is-collapsed');
-				$card.find('.card-body').hide();
-			}
-		});
-
-		// Toggle on summary bar click or header click
-		$(document).off('click', '.formula-section-card .card-summary-bar, .formula-section-card .card-header').on('click', '.formula-section-card .card-summary-bar, .formula-section-card .card-header', function (e) {
-			if ($(e.target).closest('a, button, input, select, label').length) {
-				return;
-			}
-			e.preventDefault();
-
-			var $card = $(this).closest('.formula-section-card');
-			var $body = $card.find('.card-body');
-			var sectionId = $card.data('qaSectionId');
-
-			$body.stop(true, true).slideToggle(200, function () {
-				var nowOpen = $body.is(':visible');
-				if (nowOpen) {
-					$card.removeClass('is-collapsed');
-				} else {
-					$card.addClass('is-collapsed');
-				}
-				state[sectionId] = nowOpen ? 1 : 0;
-				saveState();
-			});
-		});
-
-		// Toolbar Expand All / Collapse All
-		$('.qa-sections-toolbar').on('click', '.qa-expand-all', function (e) {
-			e.preventDefault();
-			$cards.each(function () {
-				var $card = $(this);
-				$card.removeClass('is-collapsed');
-				$card.find('.card-body').stop(true, true).slideDown(200);
-				state[$card.data('qaSectionId')] = 1;
-			});
-			saveState();
-		});
-
-		$('.qa-sections-toolbar').on('click', '.qa-collapse-all', function (e) {
-			e.preventDefault();
-			$cards.each(function () {
-				var $card = $(this);
-				$card.addClass('is-collapsed');
-				$card.find('.card-body').stop(true, true).slideUp(200);
-				state[$card.data('qaSectionId')] = 0;
-			});
-			saveState();
-		});
-
-		// Live Dynamic Summary Updates (just like Formula Rate Shipping updateDynamicSummaries)
-		function updateDynamicSummaries() {
-			// Card 1: Urgency & Pass-Through
-			var passHigh = $('input[name="passthrough_high"]').is(':checked');
-			var passCore = $('input[name="passthrough_core"]').is(':checked');
-			var retention = $('input[name="retention_days"]').val() || '30';
-
-			var $sGeneral = $('#qa_summary_general');
-			if ($sGeneral.length) {
-				$sGeneral.empty()
-					.append('<span>Critical Notices: <strong class="summary-pill">' + (passHigh ? 'Pass-Through' : 'Hub Only') + '</strong></span>')
-					.append('<span>Core Updates: <strong class="summary-pill">' + (passCore ? 'Pass-Through' : 'Hub Only') + '</strong></span>')
-					.append('<span>Retention: <strong class="summary-pill">' + retention + ' Days</strong></span>');
-			}
-
-			// Card 2: Plugin Notice Rules
-			var $ruleRadios = $('input[name^="plugin_rules"]:checked');
-			var white = 0;
-			var black = 0;
-			$ruleRadios.each(function () {
-				var v = $(this).val();
-				if (v === 'whitelist') { white++; }
-				else if (v === 'blacklist') { black++; }
-			});
-			var total = $('.qa-plugins-table tbody tr').not(':has(td[colspan])').length;
-
-			var $sPlugins = $('#qa_summary_plugin_rules');
-			if ($sPlugins.length) {
-				$sPlugins.empty()
-					.append('<span>Total Plugins: <strong class="summary-pill">' + total + '</strong></span>')
-					.append('<span>Show in Admin: <strong class="summary-pill summary-pill-green">' + white + '</strong></span>')
-					.append('<span>Mute Everywhere: <strong class="summary-pill summary-pill-red">' + black + '</strong></span>');
-			}
-		}
-
-		$(document.body).on('change input', '.formula-section-card input, .formula-section-card select', function () {
-			setTimeout(updateDynamicSummaries, 30);
-		});
-	}
-
-	/**
-	 * Synchronize dismissals when a user closes a passed-through notice on regular admin screens.
-	 * When the user clicks the notice's (X) close button, sends a background AJAX request
-	 * to mark the notice dismissed in WP Quiet Admin and archive it.
-	 */
-	function initPassthroughDismissalSync() {
-		if (typeof wpQuietAdminData === 'undefined' || !wpQuietAdminData.syncDismissals) {
-			return;
-		}
-
-		// Listen for WordPress native close button clicks and plugin custom dismiss buttons
-		$(document).on('click', '.notice-dismiss, [data-dismiss="notice"], button.close, .is-dismissible .notice-dismiss', function () {
-			var $btn = $(this);
-			var $notice = $btn.closest('[data-qa-notice-id]');
-			if (!$notice.length) {
-				return;
-			}
-
-			var noticeId = $notice.attr('data-qa-notice-id');
-			if (!noticeId) {
-				return;
-			}
-
-			// Fire non-blocking background dismissal to Quiet Admin
-			$.ajax({
-				url: wpQuietAdminData.ajaxUrl,
-				type: 'POST',
-				data: {
-					action: 'wp_quiet_admin_dismiss',
-					nonce: wpQuietAdminData.nonce,
-					notice_id: noticeId
-				},
-				timeout: 5000
-			});
-		});
-	}
-
-	/**
-	 * Sweep #wpbody-content (including wp-admin/index.php Dashboard) for late-rendered
-	 * or JS-injected notices that bypassed PHP output buffering, and ingest them into
-	 * WP Quiet Admin via AJAX.
-	 */
-	function initLateNoticeSweep() {
-		if (typeof wpQuietAdminData === 'undefined' || wpQuietAdminData.isHubPage || $('.wp-quiet-admin-wrap').length > 0) {
-			return;
-		}
-
-		var bodyContent = document.getElementById('wpbody-content');
-		if (!bodyContent) {
-			return;
-		}
-
-		var selector = [
-			'.notice:not(.inline):not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])',
-			'.update-nag:not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])',
-			'.updated:not(.inline):not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])',
-			'.error:not(.inline):not(.hidden):not([data-qa-notice-id]):not([data-qa-captured])'
-		].join(',');
-
-		function captureElement(el) {
-			if (!el || el.getAttribute('data-qa-captured') || el.getAttribute('data-qa-notice-id')) {
-				return;
-			}
-			// Skip notices inside core help/screen-meta, editors, or our own UI
-			if (el.closest('#screen-meta, #contextual-help-wrap, .wp-quiet-admin-wrap, .block-editor, .components-notice')) {
-				return;
-			}
-			var text = (el.textContent || '').trim();
-			if (text.length < 5) {
-				return;
-			}
-
-			el.setAttribute('data-qa-captured', '1');
-			var $el = $(el);
-			var prevDisplay = el.style.display;
-			$el.hide();
-
-			$.ajax({
-				url: wpQuietAdminData.ajaxUrl,
-				type: 'POST',
-				data: {
-					action: 'wp_quiet_admin_capture_dom_notice',
-					nonce: wpQuietAdminData.nonce,
-					html: el.outerHTML,
-					page_url: window.location.pathname + window.location.search
-				},
-				timeout: 8000
-			}).done(function (res) {
-				if (res && res.success && res.data) {
-					if (res.data.notice_id) {
-						$el.attr('data-qa-notice-id', res.data.notice_id);
-					}
-					if (res.data.counts) {
-						updateBadgeCounters(res.data.counts);
-					}
-					if (!res.data.should_hide) {
-						el.style.display = prevDisplay || '';
-					}
-				} else {
-					el.style.display = prevDisplay || '';
-				}
-			}).fail(function () {
-				el.style.display = prevDisplay || '';
-			});
-		}
-
-		function sweep() {
-			var nodes = bodyContent.querySelectorAll(selector);
-			for (var i = 0; i < nodes.length; i++) {
-				captureElement(nodes[i]);
-			}
-		}
-
-		// Initial sweep + short follow-up for deferred scripts
-		sweep();
-		setTimeout(sweep, 800);
-
-		if (window.MutationObserver) {
-			var timer = null;
-			var observer = new MutationObserver(function () {
-				if (timer) {
-					clearTimeout(timer);
-				}
-				timer = setTimeout(sweep, 250);
-			});
-			observer.observe(bodyContent, { childList: true, subtree: true });
 		}
 	}
 })(jQuery);

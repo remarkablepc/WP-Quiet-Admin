@@ -18,9 +18,11 @@ class WP_Quiet_Admin_Notice_Manager {
 	const NOTICES_STORAGE_KEY = 'wp_quiet_admin_stored_notices';
 
 	/**
-	 * Option key for user audit log.
+	 * Markers wrapped around notice HTML that has already been classified and allowed through,
+	 * so the outer fallback output buffer never processes the same notice twice.
 	 */
-	const AUDIT_STORAGE_KEY = 'wp_quiet_admin_audit_log';
+	const PROCESSED_OPEN  = '<!--qa-processed-->';
+	const PROCESSED_CLOSE = '<!--/qa-processed-->';
 
 	/**
 	 * Settings instance.
@@ -51,6 +53,13 @@ class WP_Quiet_Admin_Notice_Manager {
 	protected $buffer_level = 0;
 
 	/**
+	 * Per-request in-memory cache of stored notices to avoid repeated wp_options reads.
+	 *
+	 * @var array|null
+	 */
+	protected $stored_notices_cache = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param WP_Quiet_Admin_Settings   $settings
@@ -67,7 +76,11 @@ class WP_Quiet_Admin_Notice_Manager {
 	 * Initialize hooks.
 	 */
 	private function init_hooks() {
-		// Hook into all WordPress admin notice actions with early start and late end
+		// Wrap registered notice callbacks right before admin notices render so PHP Reflection
+		// can attribute each notice to its exact owning plugin directory.
+		add_action( 'admin_head', array( $this, 'wrap_notice_callbacks' ), 99999 );
+
+		// Fallback output buffering for any callbacks added dynamically after admin_head
 		$hooks = array(
 			'admin_notices',
 			'all_admin_notices',
@@ -81,27 +94,250 @@ class WP_Quiet_Admin_Notice_Manager {
 			add_action( $hook, array( $this, 'end_buffer' ), 999999 );
 		}
 
-		// Capture promotional header bars injected via in_admin_header (after wp_admin_bar_render at priority 0)
-		add_action( 'in_admin_header', array( $this, 'start_header_buffer' ), 1 );
-		add_action( 'in_admin_header', array( $this, 'end_header_buffer' ), 999999 );
+		// Optional Module: Aggressive Capture (header promos, dashboard widgets, late DOM notices)
+		if ( $this->settings->is_module_enabled( 'aggressive_capture' ) ) {
+			add_action( 'in_admin_header', array( $this, 'start_header_buffer' ), 1 );
+			add_action( 'in_admin_header', array( $this, 'end_header_buffer' ), 999999 );
+			add_action( 'wp_dashboard_setup', array( $this, 'intercept_dashboard_widgets' ), 99999 );
+			add_action( 'wp_ajax_wp_quiet_admin_capture_dom_notice', array( $this, 'ajax_capture_dom_notice' ) );
+		}
 
-		// Intercept promotional / upsell dashboard widgets registered via wp_dashboard_setup
-		add_action( 'wp_dashboard_setup', array( $this, 'intercept_dashboard_widgets' ), 99999 );
-
-		// AJAX handlers for interacting with notices
+		// Core AJAX handlers (always available, including History restore/purge & Per-Plugin Rules)
 		add_action( 'wp_ajax_wp_quiet_admin_dismiss', array( $this, 'ajax_dismiss_notice' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_dismiss_tab', array( $this, 'ajax_dismiss_tab' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_undo_dismiss', array( $this, 'ajax_undo_dismiss' ) );
-		add_action( 'wp_ajax_wp_quiet_admin_restore_notice', array( $this, 'ajax_restore_notice' ) );
-		add_action( 'wp_ajax_wp_quiet_admin_snooze', array( $this, 'ajax_snooze_notice' ) );
-		add_action( 'wp_ajax_wp_quiet_admin_unsnooze', array( $this, 'ajax_unsnooze_notice' ) );
-		add_action( 'wp_ajax_wp_quiet_admin_purge_history', array( $this, 'ajax_purge_history' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_clear_all', array( $this, 'ajax_clear_all_notices' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_bulk_dismiss', array( $this, 'ajax_bulk_dismiss' ) );
-		add_action( 'wp_ajax_wp_quiet_admin_bulk_snooze', array( $this, 'ajax_bulk_snooze' ) );
-		add_action( 'wp_ajax_wp_quiet_admin_wake_all', array( $this, 'ajax_wake_all' ) );
+		add_action( 'wp_ajax_wp_quiet_admin_restore_notice', array( $this, 'ajax_restore_notice' ) );
+		add_action( 'wp_ajax_wp_quiet_admin_purge_history', array( $this, 'ajax_purge_history' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_toggle_plugin', array( $this, 'ajax_toggle_plugin' ) );
-		add_action( 'wp_ajax_wp_quiet_admin_capture_dom_notice', array( $this, 'ajax_capture_dom_notice' ) );
+
+		// Optional Module: Snooze Scheduler
+		if ( $this->settings->is_module_enabled( 'snooze_archive' ) ) {
+			add_action( 'wp_ajax_wp_quiet_admin_snooze', array( $this, 'ajax_snooze_notice' ) );
+			add_action( 'wp_ajax_wp_quiet_admin_unsnooze', array( $this, 'ajax_unsnooze_notice' ) );
+			add_action( 'wp_ajax_wp_quiet_admin_bulk_snooze', array( $this, 'ajax_bulk_snooze' ) );
+			add_action( 'wp_ajax_wp_quiet_admin_wake_all', array( $this, 'ajax_wake_all' ) );
+		}
+	}
+
+	/**
+	 * Wrap registered admin notice callbacks before they execute so each callback's output
+	 * is captured individually and attributed via PHP Reflection to its exact plugin directory.
+	 */
+	public function wrap_notice_callbacks() {
+		global $wp_filter;
+
+		if ( empty( $wp_filter ) || ! is_array( $wp_filter ) ) {
+			return;
+		}
+
+		$hooks = array(
+			'admin_notices',
+			'all_admin_notices',
+			'user_admin_notices',
+			'network_admin_notices',
+			'welcome_panel',
+		);
+
+		$installed_plugins = $this->settings->get_installed_plugins();
+		$self              = $this;
+
+		foreach ( $hooks as $hook_name ) {
+			if ( empty( $wp_filter[ $hook_name ] ) || ! isset( $wp_filter[ $hook_name ]->callbacks ) || ! is_array( $wp_filter[ $hook_name ]->callbacks ) ) {
+				continue;
+			}
+
+			foreach ( $wp_filter[ $hook_name ]->callbacks as $priority => $callbacks ) {
+				if ( -999999 === $priority || 999999 === $priority || ! is_array( $callbacks ) ) {
+					continue;
+				}
+
+				foreach ( $callbacks as $cb_id => $cb_data ) {
+					if ( empty( $cb_data['function'] ) || ! is_callable( $cb_data['function'] ) ) {
+						continue;
+					}
+
+					$orig_cb = $cb_data['function'];
+					if ( is_array( $orig_cb ) && isset( $orig_cb[0] ) && $orig_cb[0] === $this ) {
+						continue;
+					}
+
+					$known_source = $this->resolve_callback_source( $orig_cb, $installed_plugins );
+
+					$wp_filter[ $hook_name ]->callbacks[ $priority ][ $cb_id ]['function'] = static function( ...$args ) use ( $orig_cb, $known_source, $self ) {
+						ob_start();
+						try {
+							call_user_func_array( $orig_cb, $args );
+						} finally {
+							$captured = ob_get_clean();
+						}
+
+						if ( is_string( $captured ) && '' !== trim( $captured ) ) {
+							ob_start();
+							$self->process_captured_html( $captured, $known_source );
+							$passed = ob_get_clean();
+							if ( is_string( $passed ) && '' !== $passed ) {
+								// Already classified: tag it so the outer buffer leaves it alone.
+								echo self::PROCESSED_OPEN . $passed . self::PROCESSED_CLOSE; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+							}
+						}
+					};
+				}
+			}
+		}
+	}
+
+	/**
+	 * Resolve the exact owning plugin (or WordPress Core) of a PHP callback using Reflection.
+	 *
+	 * @param callable $callback          PHP callable.
+	 * @param array    $installed_plugins Map of installed plugins keyed by slug.
+	 * @return array|null Resolved source array or null if undetermined.
+	 */
+	public function resolve_callback_source( $callback, $installed_plugins ) {
+		$file = '';
+
+		try {
+			if ( $callback instanceof \Closure ) {
+				$ref  = new \ReflectionFunction( $callback );
+				$file = (string) $ref->getFileName();
+			} elseif ( is_string( $callback ) && false !== strpos( $callback, '::' ) ) {
+				list( $class, $method ) = explode( '::', $callback, 2 );
+				if ( method_exists( $class, $method ) ) {
+					$ref  = new \ReflectionMethod( $class, $method );
+					$file = (string) $ref->getFileName();
+				}
+			} elseif ( is_string( $callback ) && function_exists( $callback ) ) {
+				$ref  = new \ReflectionFunction( $callback );
+				$file = (string) $ref->getFileName();
+			} elseif ( is_array( $callback ) && 2 === count( $callback ) ) {
+				$ref  = new \ReflectionMethod( $callback[0], $callback[1] );
+				$file = (string) $ref->getFileName();
+			} elseif ( is_object( $callback ) && method_exists( $callback, '__invoke' ) ) {
+				$ref  = new \ReflectionMethod( $callback, '__invoke' );
+				$file = (string) $ref->getFileName();
+			}
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+
+		if ( empty( $file ) ) {
+			return null;
+		}
+
+		$norm_file = str_replace( '\\', '/', $file );
+
+		// 1. Check WP_PLUGIN_DIR (standard plugins)
+		$plugin_dir = defined( 'WP_PLUGIN_DIR' ) ? str_replace( '\\', '/', rtrim( WP_PLUGIN_DIR, '/\\' ) ) . '/' : '';
+		if ( ! empty( $plugin_dir ) && 0 === stripos( $norm_file, $plugin_dir ) ) {
+			$relative = substr( $norm_file, strlen( $plugin_dir ) );
+			$parts    = explode( '/', ltrim( $relative, '/' ) );
+			$slug     = $parts[0] ?? '';
+
+			if ( ! empty( $slug ) ) {
+				$is_shared_sdk = (bool) preg_match( '#/(?:vendor|libs|themeisle-sdk|freemius|appsero|sdk|composer)/#i', $norm_file );
+
+				if ( isset( $installed_plugins[ $slug ] ) ) {
+					return array(
+						'slug'          => $slug,
+						'name'          => $installed_plugins[ $slug ]['name'],
+						'is_core'       => false,
+						'is_shared_sdk' => $is_shared_sdk,
+					);
+				}
+
+				// Single-file plugin in wp-content/plugins/foo.php
+				foreach ( $installed_plugins as $p_slug => $p_data ) {
+					if ( isset( $p_data['file'] ) && 0 === strcasecmp( $p_data['file'], $relative ) ) {
+						return array(
+							'slug'          => $p_slug,
+							'name'          => $p_data['name'],
+							'is_core'       => false,
+							'is_shared_sdk' => $is_shared_sdk,
+						);
+					}
+				}
+
+				// Plugin folder not found in map — still return clean slug/name
+				$clean_slug = preg_replace( '/\.php$/i', '', $slug );
+				return array(
+					'slug'          => $clean_slug,
+					'name'          => ucwords( str_replace( array( '-', '_' ), ' ', $clean_slug ) ),
+					'is_core'       => false,
+					'is_shared_sdk' => $is_shared_sdk,
+				);
+			}
+		}
+
+		// 2. Check WordPress Core (wp-admin / wp-includes)
+		$abspath = defined( 'ABSPATH' ) ? str_replace( '\\', '/', rtrim( ABSPATH, '/\\' ) ) . '/' : '';
+		if ( ! empty( $abspath ) ) {
+			if ( 0 === stripos( $norm_file, $abspath . 'wp-admin/' ) || 0 === stripos( $norm_file, $abspath . 'wp-includes/' ) ) {
+				return array(
+					'slug'    => 'wordpress-core',
+					'name'    => 'WordPress Core',
+					'is_core' => true,
+				);
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Check whether an HTML notice block is a native WordPress core action feedback banner
+	 * (e.g. "Plugin activated.", "Plugin updated.", "Settings saved.") that should ALWAYS remain
+	 * visible on screen and never be swallowed or captured.
+	 *
+	 * Third-party plugin banners that reuse id="message" (e.g. Really Simple SSL review nags)
+	 * are intentionally NOT exempted.
+	 *
+	 * @param string     $html         Raw notice HTML.
+	 * @param array|null $known_source Optional Reflection-resolved callback source.
+	 * @return bool
+	 */
+	public function is_core_feedback_notice( $html, $known_source = null ) {
+		// Strip WordPress's hidden "Dismiss this notice." button text before matching confirmations
+		$clean_html = preg_replace( '/<button\b[^>]*class=["\'][^"\']*notice-dismiss[^"\']*["\'][^>]*>.*?<\/button>/is', '', (string) $html );
+		$clean_html = preg_replace( '/<span\b[^>]*class=["\'][^"\']*screen-reader-text[^"\']*["\'][^>]*>.*?<\/span>/is', '', (string) $clean_html );
+		$plain      = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $clean_html ) ) );
+
+		// Never capture <noscript> fallbacks (e.g. "The Site Health check requires JavaScript.")
+		if ( 0 === stripos( ltrim( (string) $html ), '<noscript' ) || false !== stripos( $plain, 'Site Health check requires JavaScript' ) ) {
+			return true;
+		}
+
+		// Never capture WordPress's one-time Application Password creation banner
+		if ( false !== stripos( (string) $html, 'new-application-password-notice' ) || preg_match( '/your\s+new\s+password\s+for\s+.+?\s+is:/i', $plain ) ) {
+			return true;
+		}
+
+		if ( preg_match( '/^(?:Plugin|Selected plugins)\s+(?:activated|deactivated|deleted|updated)\.?$/i', $plain ) ) {
+			return true;
+		}
+		if ( preg_match( '/^(?:Settings saved|Options saved|Changes saved|Profile updated|User updated|Theme activated|New theme activated|Post published|Page published|Post updated|Page updated)\.?$/i', $plain ) ) {
+			return true;
+		}
+
+		// WordPress Settings API confirmation
+		if ( preg_match( '/\bid=["\']setting-error-settings_updated["\']/i', $html ) && strlen( $plain ) <= 160 ) {
+			return true;
+		}
+
+		// Only exempt id="message" when NOT emitted by a third-party plugin callback,
+		// and only when the message is a short, non-promotional confirmation.
+		if ( preg_match( '/\bid=["\']message["\']/i', $html ) ) {
+			$from_third_party = is_array( $known_source ) && ! empty( $known_source['slug'] ) && empty( $known_source['is_core'] );
+			if ( $from_third_party ) {
+				return false;
+			}
+			if ( strlen( $plain ) <= 140 && ! preg_match( '/\b(leave\s+a\s+review|rate\s+us|maybe\s+later|don[\'\x{2019}]?t\s+show\s+again|upgrade\s+to\s+pro|black\s+friday|discount|%\s*off)\b/iu', $plain ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -120,15 +356,43 @@ class WP_Quiet_Admin_Notice_Manager {
 			return;
 		}
 
-		$raw_html = ob_get_clean();
+		$raw_html = (string) ob_get_clean();
 		$this->buffer_level--;
 
-		if ( empty( trim( $raw_html ) ) ) {
+		// Output from wrapped callbacks was already classified; only process what is left over
+		// (callbacks registered after admin_head, or anything that bypassed the wrapper).
+		list( $processed_html, $raw_html ) = $this->split_processed_output( $raw_html );
+
+		if ( '' !== $processed_html ) {
+			echo $processed_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+
+		if ( '' === trim( $raw_html ) ) {
 			return;
 		}
 
-		// Process and filter the captured HTML
 		$this->process_captured_html( $raw_html );
+	}
+
+	/**
+	 * Split buffered output into already-processed notice HTML and unprocessed leftovers.
+	 *
+	 * @param string $html Buffered output.
+	 * @return array Two strings: processed HTML (markers removed) and the remaining HTML.
+	 */
+	protected function split_processed_output( $html ) {
+		$processed = '';
+		$pattern   = '/' . preg_quote( self::PROCESSED_OPEN, '/' ) . '(.*?)' . preg_quote( self::PROCESSED_CLOSE, '/' ) . '/s';
+		$remaining = preg_replace_callback(
+			$pattern,
+			function( $m ) use ( &$processed ) {
+				$processed .= $m[1];
+				return '';
+			},
+			(string) $html
+		);
+
+		return array( $processed, null === $remaining ? (string) $html : $remaining );
 	}
 
 	/**
@@ -245,8 +509,8 @@ class WP_Quiet_Admin_Notice_Manager {
 					$source         = $this->detect_plugin_source( $wrapped_html . ' ' . $widget_id, $installed_plugins );
 					$classification = $this->classifier->classify( $wrapped_html, $source );
 
-					// Blacklisted plugin: remove widget silently without storing.
-					if ( ! empty( $source['slug'] ) && $this->settings->is_blacklisted( $source['slug'] ) ) {
+					// Muted plugin (Mute Non-Critical): remove non-critical widget silently without storing.
+					if ( ! empty( $source['slug'] ) && $this->settings->is_blacklisted( $source['slug'] ) && WP_Quiet_Admin_Classifier::PRIORITY_HIGH !== $classification['priority'] ) {
 						unset( $wp_meta_boxes['dashboard'][ $context ][ $priority ][ $widget_id ] );
 						continue;
 					}
@@ -303,11 +567,47 @@ class WP_Quiet_Admin_Notice_Manager {
 	}
 
 	/**
+	 * Determine whether a notice should pass through to regular admin screens.
+	 *
+	 * @param array $notice_data Structured notice array.
+	 * @return bool
+	 */
+	protected function should_passthrough( $notice_data ) {
+		$slug     = $notice_data['source_slug'] ?? '';
+		$priority = $notice_data['priority'] ?? 'other';
+		$is_core  = ! empty( $notice_data['is_core'] );
+
+		// 1. Live pass-through plugin (if Per-Plugin Rules module is active)
+		if ( $this->settings->is_module_enabled( 'plugin_rules' ) && ! empty( $slug ) && $this->settings->is_whitelisted( $slug ) ) {
+			return true;
+		}
+		// 2. High priority (Critical) and setting enabled
+		if ( WP_Quiet_Admin_Classifier::PRIORITY_HIGH === $priority && $this->settings->get( 'passthrough_high', true ) ) {
+			return true;
+		}
+		// 3. WordPress Core notice (respects 3-way core_notice_mode setting)
+		if ( $is_core ) {
+			$core_mode        = $this->settings->get_core_notice_mode();
+			$html_lower       = strtolower( (string) ( $notice_data['html'] ?? '' ) );
+			$is_welcome_panel = ( false !== strpos( $html_lower, 'welcome-panel' ) || false !== strpos( $html_lower, 'welcome to wordpress' ) );
+			if ( 'all' === $core_mode ) {
+				return true;
+			}
+			if ( 'critical' === $core_mode && ! $is_welcome_panel ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Process raw HTML captured from notice hooks.
 	 *
-	 * @param string $raw_html
+	 * @param string     $raw_html
+	 * @param array|null $known_source Optional reflection-resolved source array.
 	 */
-	protected function process_captured_html( $raw_html ) {
+	protected function process_captured_html( $raw_html, $known_source = null ) {
 		// Extract individual notice blocks
 		$notice_blocks = $this->extract_notice_elements( $raw_html );
 
@@ -318,38 +618,58 @@ class WP_Quiet_Admin_Notice_Manager {
 		$is_hub_page       = ( false !== strpos( $current_screen_id, 'wp-quiet-admin' ) );
 
 		$installed_plugins = $this->settings->get_installed_plugins();
+		$plugin_rules_on   = $this->settings->is_module_enabled( 'plugin_rules' );
+		$snooze_on         = $this->settings->is_module_enabled( 'snooze_archive' );
+		$modified          = false;
 
 		foreach ( $notice_blocks as $html ) {
 			if ( empty( trim( $html ) ) ) {
 				continue;
 			}
 
-			// Always pass through inline script and style tags so plugin functionality isn't broken
+			// Always pass through inline script, style, and noscript tags so plugin/core functionality isn't broken
 			$trim_lower = strtolower( ltrim( $html ) );
-			if ( 0 === strpos( $trim_lower, '<script' ) || 0 === strpos( $trim_lower, '<style' ) ) {
+			if ( 0 === strpos( $trim_lower, '<script' ) || 0 === strpos( $trim_lower, '<style' ) || 0 === strpos( $trim_lower, '<noscript' ) ) {
 				if ( ! $is_hub_page ) {
 					$passthrough_html .= $html;
 				}
 				continue;
 			}
 
-			// Detect source plugin
-			$source = $this->detect_plugin_source( $html, $installed_plugins );
+			// Never swallow native WordPress action confirmation notices (e.g. "Plugin activated.", "Settings saved.")
+			if ( $this->is_core_feedback_notice( $html, $known_source ) ) {
+				$passthrough_html .= $html;
+				continue;
+			}
+
+			// Prefer reflection-resolved plugin source; when Reflection lands inside a shared vendor SDK
+			// (e.g. ThemeIsle SDK, Freemius), check if the notice HTML explicitly names another installed plugin.
+			if ( is_array( $known_source ) && ! empty( $known_source['slug'] ) ) {
+				$source = $known_source;
+				if ( ! empty( $known_source['is_shared_sdk'] ) ) {
+					$html_source = $this->detect_plugin_source( $html, $installed_plugins );
+					if ( ! empty( $html_source['slug'] ) && empty( $html_source['is_core'] ) ) {
+						$source = $html_source;
+					}
+				}
+			} else {
+				$source = $this->detect_plugin_source( $html, $installed_plugins );
+			}
 
 			// Classify priority
 			$classification = $this->classifier->classify( $html, $source );
 
-			// Check Blacklist
-			if ( ! empty( $source['slug'] ) && $this->settings->is_blacklisted( $source['slug'] ) ) {
-				// Completely muted & dropped
+			// Check Mute Non-Critical rule (Critical/Fatal alerts are never silenced)
+			if ( $plugin_rules_on && ! empty( $source['slug'] ) && $this->settings->is_blacklisted( $source['slug'] ) && WP_Quiet_Admin_Classifier::PRIORITY_HIGH !== $classification['priority'] ) {
 				continue;
 			}
 
-			// Unique ID based on normalized text content
-			$text_hash = md5( trim( wp_strip_all_tags( $html ) ) );
-			$notice_id = 'qa_' . substr( $text_hash, 0, 16 );
+			// Unique ID based on normalized text content (strips native close buttons, collapses whitespace)
+			$notice_id = $this->generate_notice_id( $html );
 
-			$existing_snooze = isset( $stored_notices[ $notice_id ]['snoozed_until'] ) ? (int) $stored_notices[ $notice_id ]['snoozed_until'] : 0;
+			$existing_snooze = ( $snooze_on && isset( $stored_notices[ $notice_id ]['snoozed_until'] ) )
+				? (int) $stored_notices[ $notice_id ]['snoozed_until']
+				: 0;
 			if ( $existing_snooze > 0 && time() >= $existing_snooze ) {
 				$existing_snooze = 0; // Snooze expired, awaken notice
 			}
@@ -375,30 +695,29 @@ class WP_Quiet_Admin_Notice_Manager {
 			// Save to current page notices
 			$this->current_page_notices[ $notice_id ] = $notice_data;
 
-			// Add or update in persistent storage if not already dismissed
-			if ( ! isset( $stored_notices[ $notice_id ] ) || ! $stored_notices[ $notice_id ]['dismissed'] ) {
+			// Add or update in persistent storage only when new or materially changed (avoids DB writes on every admin page load)
+			if ( ! isset( $stored_notices[ $notice_id ] ) ) {
 				$stored_notices[ $notice_id ] = $notice_data;
+				$modified                     = true;
+			} elseif ( empty( $stored_notices[ $notice_id ]['dismissed'] ) ) {
+				$prev = $stored_notices[ $notice_id ];
+				$changed = (
+					( $prev['priority'] ?? '' ) !== $notice_data['priority']
+					|| ( $prev['source_slug'] ?? '' ) !== $notice_data['source_slug']
+					|| ( $prev['html'] ?? '' ) !== $notice_data['html']
+					|| (int) ( $prev['snoozed_until'] ?? 0 ) !== (int) $notice_data['snoozed_until']
+				);
+				if ( $changed ) {
+					$notice_data['timestamp']     = isset( $prev['timestamp'] ) ? (int) $prev['timestamp'] : $notice_data['timestamp'];
+					$stored_notices[ $notice_id ] = $notice_data;
+					$modified                     = true;
+				}
 			}
 
 			$is_dismissed = ! empty( $stored_notices[ $notice_id ]['dismissed'] );
 
 			// Determine if this notice should pass through to the screen
-			$should_passthrough = false;
-
-			if ( ! $is_hub_page && ! $is_snoozed && ! $is_dismissed ) {
-				// 1. Live pass-through plugin?
-				if ( ! empty( $source['slug'] ) && $this->settings->is_whitelisted( $source['slug'] ) ) {
-					$should_passthrough = true;
-				}
-				// 2. High priority (Red/Critical) and setting enabled?
-				elseif ( WP_Quiet_Admin_Classifier::PRIORITY_HIGH === $classification['priority'] && $this->settings->get( 'passthrough_high', true ) ) {
-					$should_passthrough = true;
-				}
-				// 3. WordPress Core notice and setting enabled?
-				elseif ( $source['is_core'] && $this->settings->get( 'passthrough_core', true ) ) {
-					$should_passthrough = true;
-				}
-			}
+			$should_passthrough = ( ! $is_hub_page && ! $is_snoozed && ! $is_dismissed ) && $this->should_passthrough( $notice_data );
 
 			if ( $should_passthrough ) {
 				// Embed notice ID attribute on the outer element for seamless dismissal synchronization
@@ -412,8 +731,10 @@ class WP_Quiet_Admin_Notice_Manager {
 			}
 		}
 
-		// Update persistent cache
-		$this->save_stored_notices( $stored_notices );
+		// Update persistent cache only if modified
+		if ( $modified ) {
+			$this->save_stored_notices( $stored_notices );
+		}
 
 		// Print any passed-through notices back into the screen
 		if ( ! empty( $passthrough_html ) ) {
@@ -505,7 +826,10 @@ class WP_Quiet_Admin_Notice_Manager {
 			'cool-timeline'                => array( 'ctl-', 'ctl_', 'cool-timeline' ),
 			'wp-smushit'                   => array( 'smush', 'wp-smush', 'frash-notice' ),
 			'wp-smush-pro'                 => array( 'smush', 'wp-smush', 'frash-notice' ),
-			'really-simple-security'       => array( 'rsssl', 'really-simple-ssl', 'really-simple-security' ),
+			'really-simple-ssl'            => array( 'rsssl', 'rlrsssl', 'really-simple-ssl', 'really simple ssl' ),
+			'really-simple-security'       => array( 'rsssl', 'rlrsssl', 'really-simple-ssl', 'really-simple-security' ),
+			'feedzy-rss-feeds'             => array( 'feedzy', 'feedzy-rss-feeds' ),
+			'feedzy-rss-feeds-pro'         => array( 'feedzy', 'feedzy-rss-feeds' ),
 			'wp-social-ninja'              => array( 'wpsocialninja', 'wpsn' ),
 			'quick-featured-images'        => array( 'qfi-', 'qfi_', 'quick-featured-images' ),
 			'easy-facebook-likebox'        => array( 'easy-facebook-likebox', 'feed-them-all' ),
@@ -532,11 +856,13 @@ class WP_Quiet_Admin_Notice_Manager {
 			'optinmonster'                 => array( 'optinmonster', 'omapi' ),
 		);
 
-		// Check known signatures against installed plugins
+		// Check known signatures against installed plugins using strict token boundaries
+		// (prevents short prefixes like "mi-" or "wf-" from matching unrelated words like "admin-").
 		foreach ( $known_signatures as $sig_slug => $markers ) {
 			if ( isset( $installed_plugins[ $sig_slug ] ) ) {
 				foreach ( $markers as $marker ) {
-					if ( false !== strpos( $lower_html, $marker ) ) {
+					$pattern = '/(?<![a-z0-9])' . preg_quote( $marker, '/' ) . '/i';
+					if ( preg_match( $pattern, $lower_html ) ) {
 						return array(
 							'slug'    => $sig_slug,
 							'name'    => $installed_plugins[ $sig_slug ]['name'],
@@ -547,53 +873,47 @@ class WP_Quiet_Admin_Notice_Manager {
 			}
 		}
 
-		// General check: exact slug, underscore version, base stem, or name matches
-		$stop_words = array( 'wordpress', 'woocommerce', 'products', 'payments', 'subscriptions', 'plugin', 'plugins', 'custom', 'simple', 'advanced', 'ultimate', 'easy', 'smart', 'super', 'online', 'official', 'settings', 'manager', 'addons', 'addon', 'tools', 'tool', 'feed', 'feeds', 'forms', 'form', 'mail', 'page', 'site', 'core', 'free', 'lite', 'best' );
+		// General fallback: match exact plugin slug, underscore slug, or full distinctive plugin name
+		// with word boundaries (no loose single-word matching that causes cross-plugin misattribution).
+		$plain_lower = strtolower( wp_strip_all_tags( $html ) );
 
 		foreach ( $installed_plugins as $slug => $data ) {
 			$clean_slug      = strtolower( $slug );
 			$underscore_slug = str_replace( '-', '_', $clean_slug );
-			$clean_name      = strtolower( $data['name'] );
+			$clean_name      = strtolower( trim( $data['name'] ) );
 
-			// Check for exact slug or slug with underscores in HTML classes, IDs, or URLs
-			if ( false !== strpos( $lower_html, $clean_slug ) || false !== strpos( $lower_html, $underscore_slug ) ) {
-				return array(
-					'slug'    => $slug,
-					'name'    => $data['name'],
-					'is_core' => false,
-				);
+			// Check for exact slug or underscore slug with token boundaries in HTML attributes/URLs
+			if ( strlen( $clean_slug ) >= 4 ) {
+				$slug_pattern = '/(?<![a-z0-9\-_])(?:' . preg_quote( $clean_slug, '/' ) . '|' . preg_quote( $underscore_slug, '/' ) . ')(?![a-z0-9\-_])/i';
+				if ( preg_match( $slug_pattern, $lower_html ) ) {
+					return array(
+						'slug'    => $slug,
+						'name'    => $data['name'],
+						'is_core' => false,
+					);
+				}
 			}
 
-			// Check primary base slug (removing suffixes like -cache, -pro, -lite, -free, -addon, -plugin)
-			$base_slug = preg_replace( '/[_\-](?:pro|free|addon|addons|premium|extension|cache|manager|builder|lite|table|settings|plugin|for-wp|wp)$/i', '', $clean_slug );
-			if ( strlen( $base_slug ) >= 4 && false !== strpos( $lower_html, $base_slug ) ) {
-				return array(
-					'slug'    => $slug,
-					'name'    => $data['name'],
-					'is_core' => false,
-				);
+			// Check full plugin name (and Lite/Pro/Free-stripped base name) in visible notice text if distinctive (> 5 chars)
+			$base_name = trim( preg_replace( '/\s+(?:lite|pro|free|premium|plus)$/i', '', $clean_name ) );
+			if ( strlen( $clean_name ) > 5 ) {
+				$name_pattern = '/(?<![a-z0-9])' . preg_quote( $clean_name, '/' ) . '(?![a-z0-9])/i';
+				if ( preg_match( $name_pattern, $plain_lower ) ) {
+					return array(
+						'slug'    => $slug,
+						'name'    => $data['name'],
+						'is_core' => false,
+					);
+				}
 			}
-
-			// Check full plugin name in text if distinctive (> 4 chars)
-			if ( strlen( $clean_name ) > 4 && false !== strpos( $lower_html, $clean_name ) ) {
-				return array(
-					'slug'    => $slug,
-					'name'    => $data['name'],
-					'is_core' => false,
-				);
-			}
-
-			// Check individual distinctive words from the plugin Name (excluding generic words)
-			$words = preg_split( '/[\s\-_]+/', $clean_name );
-			foreach ( $words as $word ) {
-				if ( strlen( $word ) >= 5 && ! in_array( $word, $stop_words, true ) ) {
-					if ( false !== strpos( $lower_html, $word ) ) {
-						return array(
-							'slug'    => $slug,
-							'name'    => $data['name'],
-							'is_core' => false,
-						);
-					}
+			if ( $base_name !== $clean_name && strlen( $base_name ) > 5 ) {
+				$base_pattern = '/(?<![a-z0-9])' . preg_quote( $base_name, '/' ) . '(?![a-z0-9])/i';
+				if ( preg_match( $base_pattern, $plain_lower ) ) {
+					return array(
+						'slug'    => $slug,
+						'name'    => $data['name'],
+						'is_core' => false,
+					);
 				}
 			}
 		}
@@ -620,16 +940,116 @@ class WP_Quiet_Admin_Notice_Manager {
 	 * @return array
 	 */
 	public function get_stored_notices() {
+		if ( null !== $this->stored_notices_cache ) {
+			return $this->stored_notices_cache;
+		}
+
 		$notices = get_option( self::NOTICES_STORAGE_KEY, array() );
 		if ( ! is_array( $notices ) ) {
 			$notices = array();
 		}
 
-		// Periodic cleanup of expired notices & auto-upgrade of previously unrecognized notices
+		// Periodic cleanup of expired notices; only run legacy plugin re-resolution on the Hub page
+		// so regular admin page loads never trigger get_plugins() disk scans.
 		$retention_days = (int) $this->settings->get( 'retention_days', 7 );
 		$cutoff         = time() - ( $retention_days * DAY_IN_SECONDS );
 		$cleaned        = false;
 		$installed      = null;
+		$is_hub_request = isset( $_GET['page'] ) && 'wp-quiet-admin' === $_GET['page'];
+
+		// One-time v1.1.5 cleanup: purge legacy stored core feedback banners ("Plugin activated/updated",
+		// "Profile updated", Application Password box, <noscript> Site Health), re-attribute notices
+		// misassigned by older heuristics or shared SDKs (e.g. Feedzy under Robin Image Optimizer),
+		// and deduplicate identical notice texts.
+		if ( $is_hub_request && ! empty( $notices ) && ! get_option( 'wp_quiet_admin_migrated_v115', false ) ) {
+			$installed   = $this->settings->get_installed_plugins();
+			$seen_hashes = array();
+			foreach ( $notices as $m_id => $m_notice ) {
+				$m_html = isset( $m_notice['html'] ) ? (string) $m_notice['html'] : '';
+				if ( '' !== $m_html && $this->is_core_feedback_notice( $m_html ) ) {
+					unset( $notices[ $m_id ] );
+					$cleaned = true;
+					continue;
+				}
+				if ( '' !== $m_html ) {
+					$resolved = $this->detect_plugin_source( $m_html, $installed );
+					if ( ! empty( $resolved['slug'] ) && empty( $resolved['is_core'] ) && $resolved['slug'] !== ( $m_notice['source_slug'] ?? '' ) ) {
+						$notices[ $m_id ]['source_slug'] = $resolved['slug'];
+						$notices[ $m_id ]['source_name'] = $resolved['name'];
+						$notices[ $m_id ]['is_core']     = false;
+						$cleaned                         = true;
+					}
+					$norm_hash = md5( trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $m_html ) ) ) );
+					if ( isset( $seen_hashes[ $norm_hash ] ) ) {
+						$prev_id = $seen_hashes[ $norm_hash ];
+						$prev_ts = (int) ( $notices[ $prev_id ]['timestamp'] ?? 0 );
+						$curr_ts = (int) ( $m_notice['timestamp'] ?? 0 );
+						if ( $curr_ts > $prev_ts ) {
+							unset( $notices[ $prev_id ] );
+							$seen_hashes[ $norm_hash ] = $m_id;
+						} else {
+							unset( $notices[ $m_id ] );
+						}
+						$cleaned = true;
+						continue;
+					}
+					$seen_hashes[ $norm_hash ] = $m_id;
+				}
+			}
+			update_option( 'wp_quiet_admin_migrated_v115', '1', false );
+		}
+
+		// One-time v1.1.8 cleanup: re-key legacy stored notices to the normalized generate_notice_id()
+		// hash and re-classify active notices so stale pre-v1.1.4 Critical flags are corrected and
+		// never re-duplicate when shared SDK siblings re-emit the same notice.
+		if ( $is_hub_request && ! empty( $notices ) && ! get_option( 'wp_quiet_admin_migrated_v118', false ) ) {
+			$rekeyed = array();
+			foreach ( $notices as $old_id => $m_notice ) {
+				$m_html = isset( $m_notice['html'] ) ? (string) $m_notice['html'] : '';
+				$new_id = ( '' !== $m_html ) ? $this->generate_notice_id( $m_html ) : $old_id;
+
+				if ( '' !== $m_html && empty( $m_notice['dismissed'] ) ) {
+					$source_ctx           = array(
+						'slug'    => $m_notice['source_slug'] ?? '',
+						'name'    => $m_notice['source_name'] ?? '',
+						'is_core' => ! empty( $m_notice['is_core'] ),
+					);
+					$reclassified         = $this->classifier->classify( $m_html, $source_ctx );
+					$m_notice['priority'] = $reclassified['priority'];
+					$m_notice['label']    = $reclassified['label'];
+					$m_notice['badge']    = $reclassified['badge'];
+					$m_notice['tags']     = $reclassified['tags'];
+					$m_notice['summary']  = $reclassified['summary'];
+				}
+
+				$m_notice['id'] = $new_id;
+
+				if ( isset( $rekeyed[ $new_id ] ) ) {
+					$prev_notice = $rekeyed[ $new_id ];
+					$norm_text   = $this->normalize_notice_text_for_hash( $m_html );
+					$prev_name   = (string) ( $prev_notice['source_name'] ?? '' );
+					$curr_name   = (string) ( $m_notice['source_name'] ?? '' );
+					$prev_match  = ( '' !== $prev_name && false !== stripos( $norm_text, $prev_name ) );
+					$curr_match  = ( '' !== $curr_name && false !== stripos( $norm_text, $curr_name ) );
+
+					$keep_curr = false;
+					if ( $curr_match && ! $prev_match ) {
+						$keep_curr = true;
+					} elseif ( $curr_match === $prev_match ) {
+						$keep_curr = ( (int) ( $m_notice['timestamp'] ?? 0 ) > (int) ( $prev_notice['timestamp'] ?? 0 ) );
+					}
+
+					if ( $keep_curr ) {
+						$rekeyed[ $new_id ] = $m_notice;
+					}
+				} else {
+					$rekeyed[ $new_id ] = $m_notice;
+				}
+			}
+			$notices = $rekeyed;
+			$cleaned = true;
+			update_option( 'wp_quiet_admin_migrated_v118', '1', false );
+		}
 
 		foreach ( $notices as $id => $notice ) {
 			// Auto-awaken expired snoozes
@@ -638,19 +1058,20 @@ class WP_Quiet_Admin_Notice_Manager {
 				$cleaned = true;
 			}
 
-			// Dynamically resolve notices that were previously marked Unknown Plugin / System, or mislabeled as WordPress Core
-			$was_unknown = empty( $notice['source_slug'] ) || ( isset( $notice['source_name'] ) && 'Unknown Plugin / System' === $notice['source_name'] );
-			$was_core    = isset( $notice['source_slug'] ) && 'wordpress-core' === $notice['source_slug'];
-			if ( ( $was_unknown || $was_core ) && ! empty( $notice['html'] ) ) {
-				if ( null === $installed ) {
-					$installed = $this->settings->get_installed_plugins();
-				}
-				$resolved = $this->detect_plugin_source( $notice['html'], $installed );
-				if ( ! empty( $resolved['slug'] ) && $resolved['slug'] !== ( $notice['source_slug'] ?? '' ) ) {
-					$notices[ $id ]['source_slug'] = $resolved['slug'];
-					$notices[ $id ]['source_name'] = $resolved['name'];
-					$notices[ $id ]['is_core']     = $resolved['is_core'];
-					$cleaned                       = true;
+			// Dynamically resolve notices that were previously marked Unknown Plugin / System (Hub page only)
+			if ( $is_hub_request && ! empty( $notice['html'] ) ) {
+				$was_unknown = empty( $notice['source_slug'] ) || ( isset( $notice['source_name'] ) && 'Unknown Plugin / System' === $notice['source_name'] );
+				if ( $was_unknown ) {
+					if ( null === $installed ) {
+						$installed = $this->settings->get_installed_plugins();
+					}
+					$resolved = $this->detect_plugin_source( $notice['html'], $installed );
+					if ( ! empty( $resolved['slug'] ) && $resolved['slug'] !== ( $notice['source_slug'] ?? '' ) ) {
+						$notices[ $id ]['source_slug'] = $resolved['slug'];
+						$notices[ $id ]['source_name'] = $resolved['name'];
+						$notices[ $id ]['is_core']     = $resolved['is_core'];
+						$cleaned                       = true;
+					}
 				}
 			}
 
@@ -671,104 +1092,171 @@ class WP_Quiet_Admin_Notice_Manager {
 			}
 		}
 
+		// Deduplicate notices with identical normalized text on the Hub page (e.g. shared SDK notices
+		// captured under both Lite and Pro, or PHP vs DOM captures with different whitespace/close text).
+		if ( $is_hub_request && count( $notices ) > 1 ) {
+			$seen_norm = array();
+			foreach ( $notices as $d_id => $d_notice ) {
+				$d_html = isset( $d_notice['html'] ) ? (string) $d_notice['html'] : '';
+				if ( '' === $d_html ) {
+					continue;
+				}
+				$norm_text = $this->normalize_notice_text_for_hash( $d_html );
+				if ( '' === $norm_text ) {
+					continue;
+				}
+				$state_prefix = ! empty( $d_notice['dismissed'] ) ? 'd:' : 'a:';
+				$dedupe_key   = $state_prefix . md5( $norm_text );
+
+				if ( isset( $seen_norm[ $dedupe_key ] ) ) {
+					$prev_id     = $seen_norm[ $dedupe_key ];
+					$prev_notice = $notices[ $prev_id ] ?? null;
+					if ( ! is_array( $prev_notice ) ) {
+						$seen_norm[ $dedupe_key ] = $d_id;
+						continue;
+					}
+
+					$prev_name  = (string) ( $prev_notice['source_name'] ?? '' );
+					$curr_name  = (string) ( $d_notice['source_name'] ?? '' );
+					$prev_match = ( '' !== $prev_name && false !== stripos( $norm_text, $prev_name ) );
+					$curr_match = ( '' !== $curr_name && false !== stripos( $norm_text, $curr_name ) );
+
+					$keep_curr = false;
+					if ( $curr_match && ! $prev_match ) {
+						$keep_curr = true;
+					} elseif ( $curr_match === $prev_match ) {
+						$keep_curr = ( (int) ( $d_notice['timestamp'] ?? 0 ) > (int) ( $prev_notice['timestamp'] ?? 0 ) );
+					}
+
+					if ( $keep_curr ) {
+						unset( $notices[ $prev_id ] );
+						$seen_norm[ $dedupe_key ] = $d_id;
+					} else {
+						unset( $notices[ $d_id ] );
+					}
+					$cleaned = true;
+				} else {
+					$seen_norm[ $dedupe_key ] = $d_id;
+				}
+			}
+		}
+
+		$this->stored_notices_cache = $notices;
+
 		if ( $cleaned ) {
 			$this->save_stored_notices( $notices );
 		}
 
-		return $notices;
+		return $this->stored_notices_cache;
 	}
 
 	/**
-	 * Save stored notices to options table.
+	 * Normalize notice HTML into a stable plain-text fingerprint for deduplication.
+	 * Strips WP/plugin native close controls, decodes HTML entities, and collapses whitespace
+	 * so PHP-captured and DOM-captured copies of the same notice always hash identically.
+	 *
+	 * @param string $html
+	 * @return string
+	 */
+	public function normalize_notice_text_for_hash( $html ) {
+		if ( ! is_string( $html ) || '' === $html ) {
+			return '';
+		}
+
+		// Strip WordPress core / Freemius / Themeisle / plugin native dismiss buttons and duplicate plugin labels before extracting text
+		$clean = preg_replace( '/<(?:button|a|div|span)\b[^>]*\b(?:notice-dismiss|ti-notice-dismiss|rsssl-close-warning-x|fs-close|fs-plugin-title|om-notice-dismiss|aioseo-dismiss|wpforms-dismiss-button|dashicons-dismiss)\b[^>]*>.*?<\/(?:button|a|div|span)>/is', ' ', $html );
+		if ( null === $clean ) {
+			$clean = $html;
+		}
+
+		$text = wp_strip_all_tags( $clean );
+		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$text = preg_replace( '/\bDismiss this notice\.?/i', ' ', $text );
+		$text = preg_replace( '/[\s\x{00A0}]+/u', ' ', (string) $text );
+
+		return trim( (string) $text );
+	}
+
+	/**
+	 * Generate a stable notice ID from normalized notice text.
+	 *
+	 * @param string $html
+	 * @return string
+	 */
+	public function generate_notice_id( $html ) {
+		return 'qa_' . substr( md5( $this->normalize_notice_text_for_hash( $html ) ), 0, 16 );
+	}
+
+	/**
+	 * Save stored notices to options table with separate bucket caps (150 Active + 100 History)
+	 * so runaway active spam never wipes out 7-day History and wp_options stays strictly bounded.
 	 *
 	 * @param array $notices
 	 * @return bool
 	 */
 	public function save_stored_notices( $notices ) {
+		if ( is_array( $notices ) && count( $notices ) > 100 ) {
+			$active_protected = array();
+			$active_regular   = array();
+			$history_items    = array();
+			$now              = time();
+
+			foreach ( $notices as $nid => $n ) {
+				if ( ! empty( $n['dismissed'] ) ) {
+					$history_items[ $nid ] = $n;
+					continue;
+				}
+				$is_crit    = isset( $n['priority'] ) && 'high' === $n['priority'];
+				$is_core    = ! empty( $n['is_core'] ) || ( isset( $n['source_slug'] ) && 'wordpress-core' === $n['source_slug'] );
+				$is_snoozed = ! empty( $n['snoozed_until'] ) && ( $now < (int) $n['snoozed_until'] );
+
+				if ( $is_crit || $is_core || $is_snoozed ) {
+					$active_protected[ $nid ] = $n;
+				} else {
+					$active_regular[ $nid ] = $n;
+				}
+			}
+
+			// Cap History bucket independently at 100 newest dismissed items
+			if ( count( $history_items ) > 100 ) {
+				uasort( $history_items, function( $a, $b ) {
+					$ta = (int) ( $a['dismissed_at'] ?? $a['timestamp'] ?? 0 );
+					$tb = (int) ( $b['dismissed_at'] ?? $b['timestamp'] ?? 0 );
+					return $tb <=> $ta;
+				} );
+				$history_items = array_slice( $history_items, 0, 100, true );
+			}
+
+			// Cap Active bucket independently at 150 (never pruning Critical/Core/Snoozed)
+			$regular_slots = max( 0, 150 - count( $active_protected ) );
+			if ( count( $active_regular ) > $regular_slots ) {
+				uasort( $active_regular, function( $a, $b ) {
+					return ( (int) ( $b['timestamp'] ?? 0 ) ) <=> ( (int) ( $a['timestamp'] ?? 0 ) );
+				} );
+				$active_regular = array_slice( $active_regular, 0, $regular_slots, true );
+			}
+
+			$notices = $active_protected + $active_regular + $history_items;
+		}
+
+		$this->stored_notices_cache = $notices;
 		return update_option( self::NOTICES_STORAGE_KEY, $notices, false );
 	}
 
 	/**
-	 * Log a user action to the audit trail.
+	 * Helper: Get current user's display name for History attribution.
 	 *
-	 * Uses a capped rolling array in wp_options to guarantee zero database table bloat.
-	 *
-	 * @param string $action  Action key (e.g. 'dismiss', 'bulk_dismiss', 'snooze', etc.).
-	 * @param array  $details Associated contextual details.
-	 * @return bool
+	 * @return string
 	 */
-	public function log_audit( $action, $details = array() ) {
-		$current_user = wp_get_current_user();
-		$user_id      = ( $current_user && $current_user->exists() ) ? $current_user->ID : 0;
-		$user_login   = ( $current_user && $current_user->exists() ) ? $current_user->user_login : 'system';
-		$user_name    = ( $current_user && $current_user->exists() ) ? $current_user->display_name : 'System';
-
-		$entry = array(
-			'id'         => wp_generate_uuid4(),
-			'timestamp'  => time(),
-			'user_id'    => $user_id,
-			'user_login' => $user_login,
-			'user_name'  => $user_name,
-			'action'     => sanitize_key( $action ),
-			'details'    => $details,
-			'ip'         => sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ),
-		);
-
-		$log = get_option( self::AUDIT_STORAGE_KEY, array() );
-		if ( ! is_array( $log ) ) {
-			$log = array();
+	protected function get_current_actor_name() {
+		$user = function_exists( 'wp_get_current_user' ) ? wp_get_current_user() : null;
+		if ( $user && ! empty( $user->display_name ) ) {
+			return (string) $user->display_name;
 		}
-
-		array_unshift( $log, $entry );
-
-		// Cap rolling array at 150 items to keep option size tiny
-		if ( count( $log ) > 150 ) {
-			$log = array_slice( $log, 0, 150 );
+		if ( $user && ! empty( $user->user_login ) ) {
+			return (string) $user->user_login;
 		}
-
-		// Prune entries older than retention days
-		$retention_days = (int) $this->settings->get( 'audit_retention_days', 30 );
-		$cutoff         = time() - ( $retention_days * DAY_IN_SECONDS );
-		$log            = array_values( array_filter( $log, function( $item ) use ( $cutoff ) {
-			return isset( $item['timestamp'] ) && $item['timestamp'] >= $cutoff;
-		} ) );
-
-		return update_option( self::AUDIT_STORAGE_KEY, $log, false );
-	}
-
-	/**
-	 * Get the audit trail log.
-	 *
-	 * @return array
-	 */
-	public function get_audit_log() {
-		$log = get_option( self::AUDIT_STORAGE_KEY, array() );
-		if ( ! is_array( $log ) ) {
-			return array();
-		}
-
-		$retention_days = (int) $this->settings->get( 'audit_retention_days', 30 );
-		$cutoff         = time() - ( $retention_days * DAY_IN_SECONDS );
-		$count_before   = count( $log );
-
-		$log = array_values( array_filter( $log, function( $item ) use ( $cutoff ) {
-			return isset( $item['timestamp'] ) && $item['timestamp'] >= $cutoff;
-		} ) );
-
-		if ( count( $log ) !== $count_before ) {
-			update_option( self::AUDIT_STORAGE_KEY, $log, false );
-		}
-
-		return $log;
-	}
-
-	/**
-	 * Clear the entire audit trail log.
-	 *
-	 * @return bool
-	 */
-	public function clear_audit_log() {
-		return update_option( self::AUDIT_STORAGE_KEY, array(), false );
+		return __( 'Admin', 'wp-quiet-admin' );
 	}
 
 	/**
@@ -777,8 +1265,9 @@ class WP_Quiet_Admin_Notice_Manager {
 	 * @return array
 	 */
 	public function get_notice_counts() {
-		$notices = $this->get_stored_notices();
-		$counts  = array(
+		$notices   = $this->get_stored_notices();
+		$snooze_on = $this->settings->is_module_enabled( 'snooze_archive' );
+		$counts    = array(
 			'total'       => 0,
 			'high'        => 0,
 			'medium'      => 0,
@@ -800,7 +1289,7 @@ class WP_Quiet_Admin_Notice_Manager {
 				continue;
 			}
 
-			$is_snoozed = ! empty( $notice['snoozed_until'] ) && ( time() < (int) $notice['snoozed_until'] );
+			$is_snoozed = $snooze_on && ! empty( $notice['snoozed_until'] ) && ( time() < (int) $notice['snoozed_until'] );
 			if ( $is_snoozed ) {
 				$counts['snoozed']++;
 				continue;
@@ -836,6 +1325,64 @@ class WP_Quiet_Admin_Notice_Manager {
 	}
 
 	/**
+	 * Return top N active (non-dismissed, non-snoozed) notices sorted by urgency
+	 * for lightweight Admin Bar dropdown previews.
+	 *
+	 * @param int $limit Max number of previews.
+	 * @return array
+	 */
+	public function get_active_notice_previews( $limit = 5 ) {
+		$notices       = $this->get_stored_notices();
+		$snooze_on     = $this->settings->is_module_enabled( 'snooze_archive' );
+		$priority_rank = array(
+			'high'   => 1,
+			'medium' => 2,
+			'other'  => 3,
+			'low'    => 4,
+		);
+		$active        = array();
+
+		foreach ( $notices as $id => $notice ) {
+			if ( ! empty( $notice['dismissed'] ) ) {
+				continue;
+			}
+			if ( $snooze_on && ! empty( $notice['snoozed_until'] ) && time() < (int) $notice['snoozed_until'] ) {
+				continue;
+			}
+			$active[ $id ] = $notice;
+		}
+
+		uasort( $active, function( $a, $b ) use ( $priority_rank ) {
+			$ra = $priority_rank[ $a['priority'] ?? 'other' ] ?? 3;
+			$rb = $priority_rank[ $b['priority'] ?? 'other' ] ?? 3;
+			if ( $ra !== $rb ) {
+				return $ra <=> $rb;
+			}
+			return ( $b['timestamp'] ?? 0 ) <=> ( $a['timestamp'] ?? 0 );
+		} );
+
+		$previews = array();
+		foreach ( array_slice( $active, 0, max( 1, (int) $limit ), true ) as $id => $n ) {
+			$source  = ! empty( $n['is_core'] ) ? __( 'WordPress Core', 'wp-quiet-admin' ) : ( $n['source_name'] ?? __( 'Notice', 'wp-quiet-admin' ) );
+			$summary = trim( (string) ( $n['summary'] ?? '' ) );
+			if ( '' === $summary && ! empty( $n['html'] ) ) {
+				$summary = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $n['html'] ) ) );
+			}
+			if ( mb_strlen( $summary ) > 54 ) {
+				$summary = mb_substr( $summary, 0, 51 ) . '...';
+			}
+			$previews[] = array(
+				'id'          => $id,
+				'source_name' => $source,
+				'summary'     => $summary,
+				'priority'    => $n['priority'] ?? 'other',
+			);
+		}
+
+		return $previews;
+	}
+
+	/**
 	 * AJAX Handler: Dismiss a specific notice.
 	 */
 	public function ajax_dismiss_notice() {
@@ -845,22 +1392,17 @@ class WP_Quiet_Admin_Notice_Manager {
 			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
 		}
 
-		$notice_id = sanitize_key( $_POST['notice_id'] ?? '' );
+		$notice_id = sanitize_key( wp_unslash( $_POST['notice_id'] ?? '' ) );
 		if ( empty( $notice_id ) ) {
 			wp_send_json_error( array( 'message' => 'Invalid Notice ID' ), 400 );
 		}
 
 		$notices = $this->get_stored_notices();
 		if ( isset( $notices[ $notice_id ] ) ) {
-			$notices[ $notice_id ]['dismissed'] = true;
+			$notices[ $notice_id ]['dismissed']    = true;
+			$notices[ $notice_id ]['dismissed_by'] = $this->get_current_actor_name();
+			$notices[ $notice_id ]['dismissed_at'] = time();
 			$this->save_stored_notices( $notices );
-
-			$source_name = ! empty( $notices[ $notice_id ]['source_name'] ) ? $notices[ $notice_id ]['source_name'] : ( $notices[ $notice_id ]['source_slug'] ?? 'Notice' );
-			$this->log_audit( 'dismiss', array(
-				'notice_id'   => $notice_id,
-				'source_name' => $source_name,
-				'summary'     => sprintf( __( 'Dismissed notice from %s', 'wp-quiet-admin' ), $source_name ),
-			) );
 		}
 
 		wp_send_json_success( array(
@@ -879,19 +1421,20 @@ class WP_Quiet_Admin_Notice_Manager {
 			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
 		}
 
-		$tab = sanitize_key( $_POST['tab'] ?? '' );
+		$tab = sanitize_key( wp_unslash( $_POST['tab'] ?? '' ) );
 		if ( empty( $tab ) ) {
 			wp_send_json_error( array( 'message' => 'Invalid Tab' ), 400 );
 		}
 
 		$notices       = $this->get_stored_notices();
+		$snooze_on     = $this->settings->is_module_enabled( 'snooze_archive' );
 		$dismissed_ids = array();
 
 		foreach ( $notices as $id => $notice ) {
 			if ( ! empty( $notice['dismissed'] ) ) {
 				continue;
 			}
-			$is_snoozed = ! empty( $notice['snoozed_until'] ) && ( time() < (int) $notice['snoozed_until'] );
+			$is_snoozed = $snooze_on && ! empty( $notice['snoozed_until'] ) && ( time() < (int) $notice['snoozed_until'] );
 			if ( $is_snoozed ) {
 				continue;
 			}
@@ -900,7 +1443,13 @@ class WP_Quiet_Admin_Notice_Manager {
 			$priority = $notice['priority'] ?? 'other';
 			$should_dismiss = false;
 
-			if ( 'wordpress' === $tab ) {
+			if ( 'all' === $tab ) {
+				$should_dismiss = true;
+			} elseif ( 'non_critical' === $tab ) {
+				if ( 'high' !== $priority ) {
+					$should_dismiss = true;
+				}
+			} elseif ( 'wordpress' === $tab ) {
 				if ( $is_core ) {
 					$should_dismiss = true;
 				}
@@ -919,18 +1468,15 @@ class WP_Quiet_Admin_Notice_Manager {
 			}
 
 			if ( $should_dismiss ) {
-				$notices[ $id ]['dismissed'] = true;
-				$dismissed_ids[]             = $id;
+				$notices[ $id ]['dismissed']    = true;
+				$notices[ $id ]['dismissed_by'] = $this->get_current_actor_name();
+				$notices[ $id ]['dismissed_at'] = time();
+				$dismissed_ids[]                = $id;
 			}
 		}
 
 		if ( ! empty( $dismissed_ids ) ) {
 			$this->save_stored_notices( $notices );
-			$this->log_audit( 'dismiss_tab', array(
-				'tab'     => $tab,
-				'count'   => count( $dismissed_ids ),
-				'summary' => sprintf( __( 'Dismissed %d notice(s) from "%s" tab', 'wp-quiet-admin' ), count( $dismissed_ids ), ucfirst( $tab ) ),
-			) );
 		}
 
 		wp_send_json_success( array(
@@ -956,20 +1502,17 @@ class WP_Quiet_Admin_Notice_Manager {
 
 		// Batch restore
 		if ( ! empty( $_POST['notice_ids'] ) && is_array( $_POST['notice_ids'] ) ) {
-			$ids = array_map( 'sanitize_key', $_POST['notice_ids'] );
+			$ids = array_map( 'sanitize_key', wp_unslash( $_POST['notice_ids'] ) );
 			foreach ( $ids as $nid ) {
 				if ( isset( $notices[ $nid ] ) ) {
 					$notices[ $nid ]['dismissed'] = false;
+					unset( $notices[ $nid ]['dismissed_by'], $notices[ $nid ]['dismissed_at'] );
 					$updated = true;
 				}
 			}
 
 			if ( $updated ) {
 				$this->save_stored_notices( $notices );
-				$this->log_audit( 'restore', array(
-					'count'   => count( $ids ),
-					'summary' => sprintf( __( 'Restored %d notice(s) from archive', 'wp-quiet-admin' ), count( $ids ) ),
-				) );
 				wp_send_json_success( array(
 					'message' => __( 'Notices restored.', 'wp-quiet-admin' ),
 					'counts'  => $this->get_notice_counts(),
@@ -978,16 +1521,11 @@ class WP_Quiet_Admin_Notice_Manager {
 		}
 
 		// Single notice restore
-		$notice_id = sanitize_key( $_POST['notice_id'] ?? '' );
+		$notice_id = sanitize_key( wp_unslash( $_POST['notice_id'] ?? '' ) );
 		if ( ! empty( $notice_id ) && isset( $notices[ $notice_id ] ) ) {
 			$notices[ $notice_id ]['dismissed'] = false;
+			unset( $notices[ $notice_id ]['dismissed_by'], $notices[ $notice_id ]['dismissed_at'] );
 			$this->save_stored_notices( $notices );
-
-			$source_name = ! empty( $notices[ $notice_id ]['source_name'] ) ? $notices[ $notice_id ]['source_name'] : ( $notices[ $notice_id ]['source_slug'] ?? 'Notice' );
-			$this->log_audit( 'restore', array(
-				'notice_id' => $notice_id,
-				'summary'   => sprintf( __( 'Restored notice from %s from archive', 'wp-quiet-admin' ), $source_name ),
-			) );
 
 			wp_send_json_success( array(
 				'message' => __( 'Notice restored.', 'wp-quiet-admin' ),
@@ -1030,13 +1568,8 @@ class WP_Quiet_Admin_Notice_Manager {
 		}
 		$this->save_stored_notices( $notices );
 
-		$this->log_audit( 'purge_archive', array(
-			'count'   => $purged_count,
-			'summary' => sprintf( __( 'Permanently purged %d dismissed notice(s) from Archive', 'wp-quiet-admin' ), $purged_count ),
-		) );
-
 		wp_send_json_success( array(
-			'message' => __( 'Dismissed archive cleared.', 'wp-quiet-admin' ),
+			'message' => __( 'History cleared.', 'wp-quiet-admin' ),
 			'counts'  => $this->get_notice_counts(),
 		) );
 	}
@@ -1057,6 +1590,8 @@ class WP_Quiet_Admin_Notice_Manager {
 		foreach ( $notices as $id => $notice ) {
 			if ( empty( $notice['dismissed'] ) ) {
 				$notices[ $id ]['dismissed']     = true;
+				$notices[ $id ]['dismissed_by']  = $this->get_current_actor_name();
+				$notices[ $id ]['dismissed_at']  = time();
 				$notices[ $id ]['snoozed_until'] = 0;
 				$dismissed++;
 			}
@@ -1066,13 +1601,8 @@ class WP_Quiet_Admin_Notice_Manager {
 			$this->save_stored_notices( $notices );
 		}
 
-		$this->log_audit( 'clear_all', array(
-			'count'   => $dismissed,
-			'summary' => sprintf( __( 'Cleared %d active notice(s) and moved them to Archive', 'wp-quiet-admin' ), $dismissed ),
-		) );
-
 		wp_send_json_success( array(
-			'message' => sprintf( __( '%d notice(s) cleared and moved to Archive.', 'wp-quiet-admin' ), $dismissed ),
+			'message' => sprintf( __( '%d notice(s) moved to History.', 'wp-quiet-admin' ), $dismissed ),
 			'counts'  => $this->get_notice_counts(),
 		) );
 	}
@@ -1087,8 +1617,8 @@ class WP_Quiet_Admin_Notice_Manager {
 			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
 		}
 
-		$slug   = sanitize_text_field( $_POST['plugin_slug'] ?? '' );
-		$action = sanitize_key( $_POST['plugin_action'] ?? '' );
+		$slug   = sanitize_text_field( wp_unslash( $_POST['plugin_slug'] ?? '' ) );
+		$action = sanitize_key( wp_unslash( $_POST['plugin_action'] ?? '' ) );
 
 		if ( empty( $slug ) ) {
 			wp_send_json_error( array( 'message' => 'Missing plugin identifier' ), 400 );
@@ -1097,34 +1627,19 @@ class WP_Quiet_Admin_Notice_Manager {
 		if ( 'whitelist' === $action || 'passthrough' === $action ) {
 			$this->settings->add_to_whitelist( $slug );
 			$msg = sprintf( __( 'Added %s to Show on Admin Screens.', 'wp-quiet-admin' ), $slug );
-			$this->log_audit( 'rule_change', array(
-				'slug'    => $slug,
-				'rule'    => 'show_in_admin',
-				'summary' => sprintf( __( 'Enabled "Show in Admin" for %s', 'wp-quiet-admin' ), $slug ),
-			) );
 		} elseif ( 'blacklist' === $action ) {
 			$this->settings->add_to_blacklist( $slug );
 			$notices = $this->get_stored_notices();
 			foreach ( $notices as $id => $notice ) {
-				if ( isset( $notice['source_slug'] ) && $notice['source_slug'] === $slug ) {
+				if ( isset( $notice['source_slug'] ) && $notice['source_slug'] === $slug && WP_Quiet_Admin_Classifier::PRIORITY_HIGH !== ( $notice['priority'] ?? 'other' ) ) {
 					unset( $notices[ $id ] );
 				}
 			}
 			$this->save_stored_notices( $notices );
-			$msg = sprintf( __( 'Added %s to Blacklist. Notices will be permanently muted.', 'wp-quiet-admin' ), $slug );
-			$this->log_audit( 'rule_change', array(
-				'slug'    => $slug,
-				'rule'    => 'mute_everywhere',
-				'summary' => sprintf( __( 'Enabled "Mute Everywhere" for %s', 'wp-quiet-admin' ), $slug ),
-			) );
+			$msg = sprintf( __( 'Muted non-critical notices for %s (Critical alerts remain visible).', 'wp-quiet-admin' ), $slug );
 		} else {
 			$this->settings->reset_plugin_status( $slug );
 			$msg = sprintf( __( 'Reset filters for %s.', 'wp-quiet-admin' ), $slug );
-			$this->log_audit( 'rule_change', array(
-				'slug'    => $slug,
-				'rule'    => 'default_hub',
-				'summary' => sprintf( __( 'Reset rule to Hub (Default) for %s', 'wp-quiet-admin' ), $slug ),
-			) );
 		}
 
 		wp_send_json_success( array(
@@ -1145,9 +1660,9 @@ class WP_Quiet_Admin_Notice_Manager {
 			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
 		}
 
-		$notice_id = sanitize_key( $_POST['notice_id'] ?? '' );
-		$duration  = sanitize_text_field( $_POST['duration'] ?? '1_day' );
-		$custom    = sanitize_text_field( $_POST['custom_date'] ?? '' );
+		$notice_id = sanitize_key( wp_unslash( $_POST['notice_id'] ?? '' ) );
+		$duration  = sanitize_text_field( wp_unslash( $_POST['duration'] ?? '1_day' ) );
+		$custom    = sanitize_text_field( wp_unslash( $_POST['custom_date'] ?? '' ) );
 
 		if ( empty( $notice_id ) ) {
 			wp_send_json_error( array( 'message' => 'Invalid Notice ID' ), 400 );
@@ -1176,14 +1691,6 @@ class WP_Quiet_Admin_Notice_Manager {
 			$notices[ $notice_id ]['dismissed']     = false;
 			$this->save_stored_notices( $notices );
 
-			$source_name = ! empty( $notices[ $notice_id ]['source_name'] ) ? $notices[ $notice_id ]['source_name'] : ( $notices[ $notice_id ]['source_slug'] ?? 'Notice' );
-			$this->log_audit( 'snooze', array(
-				'notice_id'   => $notice_id,
-				'duration'    => $duration,
-				'until_label' => $until_label,
-				'summary'     => sprintf( __( 'Snoozed notice from %s until %s', 'wp-quiet-admin' ), $source_name, $until_label ),
-			) );
-
 			wp_send_json_success( array(
 				'message'       => sprintf( __( 'Notice snoozed until %s.', 'wp-quiet-admin' ), $until_label ),
 				'until_label'   => $until_label,
@@ -1205,7 +1712,7 @@ class WP_Quiet_Admin_Notice_Manager {
 			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
 		}
 
-		$notice_id = sanitize_key( $_POST['notice_id'] ?? '' );
+		$notice_id = sanitize_key( wp_unslash( $_POST['notice_id'] ?? '' ) );
 		if ( empty( $notice_id ) ) {
 			wp_send_json_error( array( 'message' => 'Invalid Notice ID' ), 400 );
 		}
@@ -1215,12 +1722,6 @@ class WP_Quiet_Admin_Notice_Manager {
 			$notices[ $notice_id ]['snoozed_until'] = 0;
 			$notices[ $notice_id ]['dismissed']     = false;
 			$this->save_stored_notices( $notices );
-
-			$source_name = ! empty( $notices[ $notice_id ]['source_name'] ) ? $notices[ $notice_id ]['source_name'] : ( $notices[ $notice_id ]['source_slug'] ?? 'Notice' );
-			$this->log_audit( 'unsnooze', array(
-				'notice_id' => $notice_id,
-				'summary'   => sprintf( __( 'Woke up snoozed notice from %s', 'wp-quiet-admin' ), $source_name ),
-			) );
 
 			wp_send_json_success( array(
 				'message' => __( 'Notice restored to active view.', 'wp-quiet-admin' ),
@@ -1242,8 +1743,8 @@ class WP_Quiet_Admin_Notice_Manager {
 			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
 		}
 
-		$ids = isset( $_POST['notice_ids'] ) && is_array( $_POST['notice_ids'] ) 
-			? array_map( 'sanitize_key', $_POST['notice_ids'] ) 
+		$ids = isset( $_POST['notice_ids'] ) && is_array( $_POST['notice_ids'] )
+			? array_map( 'sanitize_key', wp_unslash( $_POST['notice_ids'] ) )
 			: array();
 
 		if ( empty( $ids ) ) {
@@ -1251,11 +1752,14 @@ class WP_Quiet_Admin_Notice_Manager {
 		}
 
 		$notices       = $this->get_stored_notices();
+		$snooze_on     = $this->settings->is_module_enabled( 'snooze_archive' );
 		$dismissed_ids = array();
 
 		foreach ( $ids as $id ) {
 			if ( isset( $notices[ $id ] ) ) {
 				$notices[ $id ]['dismissed']     = true;
+				$notices[ $id ]['dismissed_by']  = $this->get_current_actor_name();
+				$notices[ $id ]['dismissed_at']  = time();
 				$notices[ $id ]['snoozed_until'] = 0;
 				$dismissed_ids[]                 = $id;
 			}
@@ -1263,10 +1767,6 @@ class WP_Quiet_Admin_Notice_Manager {
 
 		if ( ! empty( $dismissed_ids ) ) {
 			$this->save_stored_notices( $notices );
-			$this->log_audit( 'bulk_dismiss', array(
-				'count'   => count( $dismissed_ids ),
-				'summary' => sprintf( __( 'Bulk dismissed %d notice(s)', 'wp-quiet-admin' ), count( $dismissed_ids ) ),
-			) );
 		}
 
 		wp_send_json_success( array(
@@ -1286,16 +1786,16 @@ class WP_Quiet_Admin_Notice_Manager {
 			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
 		}
 
-		$ids = isset( $_POST['notice_ids'] ) && is_array( $_POST['notice_ids'] ) 
-			? array_map( 'sanitize_key', $_POST['notice_ids'] ) 
+		$ids = isset( $_POST['notice_ids'] ) && is_array( $_POST['notice_ids'] )
+			? array_map( 'sanitize_key', wp_unslash( $_POST['notice_ids'] ) )
 			: array();
 
 		if ( empty( $ids ) ) {
 			wp_send_json_error( array( 'message' => 'No notices selected' ), 400 );
 		}
 
-		$duration = sanitize_text_field( $_POST['duration'] ?? '1_day' );
-		$custom   = sanitize_text_field( $_POST['custom_date'] ?? '' );
+		$duration = sanitize_text_field( wp_unslash( $_POST['duration'] ?? '1_day' ) );
+		$custom   = sanitize_text_field( wp_unslash( $_POST['custom_date'] ?? '' ) );
 
 		$until_timestamp = time() + DAY_IN_SECONDS;
 		$until_label     = __( 'Tomorrow', 'wp-quiet-admin' );
@@ -1327,12 +1827,6 @@ class WP_Quiet_Admin_Notice_Manager {
 
 		if ( ! empty( $snoozed_ids ) ) {
 			$this->save_stored_notices( $notices );
-			$this->log_audit( 'bulk_snooze', array(
-				'count'       => count( $snoozed_ids ),
-				'duration'    => $duration,
-				'until_label' => $until_label,
-				'summary'     => sprintf( __( 'Bulk snoozed %d notice(s) until %s', 'wp-quiet-admin' ), count( $snoozed_ids ), $until_label ),
-			) );
 		}
 
 		wp_send_json_success( array(
@@ -1366,10 +1860,6 @@ class WP_Quiet_Admin_Notice_Manager {
 
 		if ( ! empty( $woken_ids ) ) {
 			$this->save_stored_notices( $notices );
-			$this->log_audit( 'wake_all', array(
-				'count'   => count( $woken_ids ),
-				'summary' => sprintf( __( 'Woke up all %d snoozed notice(s)', 'wp-quiet-admin' ), count( $woken_ids ) ),
-			) );
 		}
 
 		wp_send_json_success( array(
@@ -1377,6 +1867,33 @@ class WP_Quiet_Admin_Notice_Manager {
 			'counts'    => $this->get_notice_counts(),
 			'woken_ids' => $woken_ids,
 		) );
+	}
+
+	/**
+	 * Server-side safety guard for late DOM-captured notices (Aggressive Capture).
+	 * Never hides or stores WordPress core screen notices, form-embedded alerts, or one-time secrets.
+	 *
+	 * @param string $html     Raw notice HTML.
+	 * @param string $page_url Originating admin page URL.
+	 * @return bool
+	 */
+	public function is_protected_dom_notice( $html, $page_url = '' ) {
+		if ( empty( trim( wp_strip_all_tags( (string) $html ) ) ) || $this->is_core_feedback_notice( $html ) ) {
+			return true;
+		}
+		if ( preg_match( '/<(?:input|textarea|select)\b/i', (string) $html ) ) {
+			return true;
+		}
+		if ( preg_match( '/\b(?:new-application-password|application-password-display|data-qa-ignore)\b/i', (string) $html ) ) {
+			return true;
+		}
+		if ( preg_match( '/\brole=["\']status["\']/i', (string) $html ) ) {
+			return true;
+		}
+		if ( '' !== $page_url && preg_match( '#/(?:profile|user-edit|site-health)\.php\b#i', (string) $page_url ) && preg_match( '/\brole=["\']alert["\']/i', (string) $html ) ) {
+			return true;
+		}
+		return false;
 	}
 
 	/**
@@ -1393,7 +1910,7 @@ class WP_Quiet_Admin_Notice_Manager {
 		$raw_html = isset( $_POST['html'] ) ? wp_kses_post( wp_unslash( $_POST['html'] ) ) : '';
 		$page_url = isset( $_POST['page_url'] ) ? esc_url_raw( wp_unslash( $_POST['page_url'] ) ) : '';
 
-		if ( empty( trim( wp_strip_all_tags( $raw_html ) ) ) ) {
+		if ( $this->is_protected_dom_notice( $raw_html, $page_url ) ) {
 			wp_send_json_success( array(
 				'should_hide' => false,
 				'notice_id'   => '',
@@ -1405,8 +1922,8 @@ class WP_Quiet_Admin_Notice_Manager {
 		$source            = $this->detect_plugin_source( $raw_html, $installed_plugins );
 		$classification    = $this->classifier->classify( $raw_html, $source );
 
-		// Blacklisted plugin: silently drop & hide.
-		if ( ! empty( $source['slug'] ) && $this->settings->is_blacklisted( $source['slug'] ) ) {
+		// Muted plugin (Mute Non-Critical): silently drop & hide non-critical notices.
+		if ( ! empty( $source['slug'] ) && $this->settings->is_blacklisted( $source['slug'] ) && WP_Quiet_Admin_Classifier::PRIORITY_HIGH !== $classification['priority'] ) {
 			wp_send_json_success( array(
 				'should_hide' => true,
 				'notice_id'   => '',
@@ -1414,8 +1931,7 @@ class WP_Quiet_Admin_Notice_Manager {
 			) );
 		}
 
-		$text_hash       = md5( trim( wp_strip_all_tags( $raw_html ) ) );
-		$notice_id       = 'qa_' . substr( $text_hash, 0, 16 );
+		$notice_id       = $this->generate_notice_id( $raw_html );
 		$stored_notices  = $this->get_stored_notices();
 		$existing_snooze = isset( $stored_notices[ $notice_id ]['snoozed_until'] ) ? (int) $stored_notices[ $notice_id ]['snoozed_until'] : 0;
 		if ( $existing_snooze > 0 && time() >= $existing_snooze ) {
@@ -1442,8 +1958,20 @@ class WP_Quiet_Admin_Notice_Manager {
 
 		$was_dismissed = isset( $stored_notices[ $notice_id ] ) && ! empty( $stored_notices[ $notice_id ]['dismissed'] );
 		if ( ! $was_dismissed ) {
-			$stored_notices[ $notice_id ] = $notice_data;
-			$this->save_stored_notices( $stored_notices );
+			$prev = $stored_notices[ $notice_id ] ?? null;
+			$changed = ! is_array( $prev )
+				|| ( $prev['priority'] ?? '' ) !== $notice_data['priority']
+				|| ( $prev['source_slug'] ?? '' ) !== $notice_data['source_slug']
+				|| ( $prev['html'] ?? '' ) !== $notice_data['html']
+				|| (int) ( $prev['snoozed_until'] ?? 0 ) !== (int) $notice_data['snoozed_until'];
+
+			if ( $changed ) {
+				if ( is_array( $prev ) && isset( $prev['timestamp'] ) ) {
+					$notice_data['timestamp'] = (int) $prev['timestamp'];
+				}
+				$stored_notices[ $notice_id ] = $notice_data;
+				$this->save_stored_notices( $stored_notices );
+			}
 		}
 
 		$should_passthrough = ( ! $is_snoozed && ! $was_dismissed ) && $this->should_passthrough( $notice_data );

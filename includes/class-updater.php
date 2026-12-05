@@ -49,8 +49,9 @@ class WP_Quiet_Admin_Updater {
 		// 5. Integrate with native WordPress Core auto-update system
 		add_filter( 'auto_update_plugin', array( $this, 'filter_auto_update_plugin' ), 20, 2 );
 
-		// 6. Manual Update Check action from Quiet Admin Settings
+		// 6. Manual Update Check action from Plugins list or Quiet Admin Settings
 		add_action( 'admin_post_wpqa_check_updates', array( $this, 'handle_manual_check' ) );
+		add_action( 'admin_notices', array( $this, 'render_plugins_page_check_notice' ) );
 	}
 
 	/**
@@ -73,7 +74,7 @@ class WP_Quiet_Admin_Updater {
 
 		$url      = 'https://api.github.com/repos/' . self::GITHUB_REPO . '/releases/latest';
 		$response = wp_remote_get( $url, array(
-			'timeout'    => 10,
+			'timeout'    => 4,
 			'headers'    => array(
 				'Accept'     => 'application/vnd.github.v3+json',
 				'User-Agent' => 'WordPress/' . get_bloginfo( 'version' ) . '; WP-Quiet-Admin/' . WP_QUIET_ADMIN_VERSION,
@@ -221,7 +222,7 @@ class WP_Quiet_Admin_Updater {
 		$changelog_html = nl2br( esc_html( $body ) );
 
 		$res = (object) array(
-			'name'          => 'WP Quiet Admin',
+			'name'          => 'Quiet Admin for WP',
 			'slug'          => 'wp-quiet-admin',
 			'version'       => $version,
 			'author'        => '<a href="https://github.com/remarkablepc" target="_blank" rel="noopener noreferrer">RemarkablePC / David Hewitt</a>',
@@ -230,8 +231,8 @@ class WP_Quiet_Admin_Updater {
 			'homepage'      => 'https://github.com/' . self::GITHUB_REPO,
 			'short_description' => 'A distraction-free WordPress admin notification manager that silences noise and catalogs notices by urgency.',
 			'sections'      => array(
-				'description' => '<p>' . esc_html__( 'WP Quiet Admin intercepts and categorizes routine plugin notices, marketing promos, and upsells so you can work without visual clutter.', 'wp-quiet-admin' ) . '</p>',
-				'changelog'   => '<div style="font-family:monospace;white-space:pre-wrap;">' . esc_html( $body ) . '</div>',
+				'description' => '<p>' . esc_html__( 'Quiet Admin for WP collects and organizes admin notices by urgency into a clean WordPress-native inbox.', 'wp-quiet-admin' ) . '</p>',
+				'changelog'   => '<pre>' . esc_html( $body ) . '</pre>',
 			),
 			'download_link' => $release['download_url'] ?? '',
 		);
@@ -306,7 +307,7 @@ class WP_Quiet_Admin_Updater {
 	}
 
 	/**
-	 * Handle manual "Check for Updates" button click from Quiet Admin Settings.
+	 * Handle manual "Check for updates" click from Plugins list or Quiet Admin Settings.
 	 */
 	public function handle_manual_check() {
 		check_admin_referer( 'wpqa_check_updates_action', 'wpqa_check_updates_nonce' );
@@ -315,17 +316,77 @@ class WP_Quiet_Admin_Updater {
 			wp_die( esc_html__( 'Unauthorized.', 'wp-quiet-admin' ) );
 		}
 
-		$this->get_latest_release( true ); // Force refresh transient
+		$release = $this->get_latest_release( true ); // Force refresh transient
 
-		// Also refresh WordPress core plugin update transient
+		// Refresh WordPress core plugin update transient so plugins.php reflects the result immediately
+		delete_site_transient( 'update_plugins' );
 		wp_clean_plugins_cache();
 
-		wp_safe_redirect( add_query_arg( array(
-			'page'            => 'wp-quiet-admin',
-			'tab'             => 'settings',
-			'updates_checked' => '1',
-		), admin_url( 'index.php' ) ) );
+		if ( false === $release || empty( $release['version'] ) ) {
+			$status = 'error';
+		} elseif ( version_compare( $release['version'], WP_QUIET_ADMIN_VERSION, '>' ) ) {
+			$status = 'update_available';
+		} else {
+			$status = 'up_to_date';
+		}
+
+		$from = isset( $_REQUEST['from'] ) ? sanitize_key( wp_unslash( $_REQUEST['from'] ) ) : 'settings'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( 'plugins' === $from ) {
+			$redirect_url = add_query_arg(
+				array(
+					'wpqa_update_status' => $status,
+				),
+				admin_url( 'plugins.php' )
+			);
+		} else {
+			$redirect_url = add_query_arg(
+				array(
+					'page'               => 'wp-quiet-admin',
+					'tab'                => 'settings',
+					'wpqa_update_status' => $status,
+				),
+				admin_url( 'index.php' )
+			);
+		}
+
+		wp_safe_redirect( $redirect_url );
 		exit;
+	}
+
+	/**
+	 * Render immediate feedback notice on plugins.php after clicking "Check for updates".
+	 */
+	public function render_plugins_page_check_notice() {
+		global $pagenow;
+		if ( 'plugins.php' !== $pagenow || empty( $_GET['wpqa_update_status'] ) || ! current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+
+		$status = sanitize_key( wp_unslash( $_GET['wpqa_update_status'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		if ( 'update_available' === $status ) {
+			$available = $this->is_update_available();
+			if ( $available && ! empty( $available['version'] ) ) {
+				$upgrade_url = wp_nonce_url(
+					self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . urlencode( WP_QUIET_ADMIN_BASENAME ) ),
+					'upgrade-plugin_' . WP_QUIET_ADMIN_BASENAME
+				);
+				echo '<div class="notice notice-info is-dismissible" data-qa-ignore="1"><p>';
+				echo '<strong>' . sprintf( esc_html__( 'Quiet Admin for WP v%s is available.', 'wp-quiet-admin' ), esc_html( $available['version'] ) ) . '</strong> ';
+				echo sprintf( esc_html__( 'You are currently running v%s.', 'wp-quiet-admin' ), esc_html( WP_QUIET_ADMIN_VERSION ) ) . ' ';
+				echo '<a href="' . esc_url( $available['html_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'View Release Notes', 'wp-quiet-admin' ) . '</a> ';
+				echo '<a href="' . esc_url( $upgrade_url ) . '" class="button button-primary button-small">' . esc_html__( 'Update Now', 'wp-quiet-admin' ) . '</a>';
+				echo '</p></div>';
+			}
+		} elseif ( 'up_to_date' === $status ) {
+			echo '<div class="notice notice-success is-dismissible" data-qa-ignore="1"><p>';
+			echo sprintf( esc_html__( 'Quiet Admin for WP is up to date (v%s).', 'wp-quiet-admin' ), esc_html( WP_QUIET_ADMIN_VERSION ) );
+			echo '</p></div>';
+		} elseif ( 'error' === $status ) {
+			echo '<div class="notice notice-error is-dismissible" data-qa-ignore="1"><p>';
+			esc_html_e( 'Could not reach GitHub to check for Quiet Admin for WP updates. Please try again in a few minutes.', 'wp-quiet-admin' );
+			echo '</p></div>';
+		}
 	}
 }
 }

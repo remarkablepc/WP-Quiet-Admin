@@ -3,181 +3,6 @@
  */
 
 /* -------------------------------------------------------------
- * 1. Admin Bar Toolbar Integration
- * ---------------------------------------------------------- */
-#wpadminbar .wp-quiet-admin-bar-root > .ab-item {
-	display: flex !important;
-	align-items: center !important;
-	height: 32px !important;
-	padding: 0 8px !important;
-}
-
-#wpadminbar .wp-quiet-admin-bar-root .ab-icon {
-	font-family: dashicons;
-	font-size: 18px;
-	margin-right: 4px;
-	vertical-align: middle;
-	line-height: 1;
-}
-
-#wpadminbar .wp-quiet-admin-bar-root.has-critical-alerts .ab-icon {
-	color: #ff4d4d !important;
-	animation: qa-pulse 2s infinite;
-}
-
-@keyframes qa-pulse {
-	0% { opacity: 1; }
-	50% { opacity: 0.4; }
-	100% { opacity: 1; }
-}
-
-.qa-bar-badges-group {
-	display: inline-flex !important;
-	align-items: center !important;
-	gap: 4px !important;
-	margin-left: 6px !important;
-	margin-right: 0 !important;
-	line-height: 1 !important;
-	vertical-align: middle !important;
-}
-
-.qa-pill {
-	display: inline-flex !important;
-	align-items: center !important;
-	justify-content: center !important;
-	font-size: 11px !important;
-	font-weight: 700 !important;
-	height: 18px !important;
-	line-height: 18px !important;
-	padding: 0 6px !important;
-	border-radius: 9px !important;
-	color: #ffffff !important;
-	text-decoration: none !important;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-}
-
-.qa-pill .qa-mini-dot {
-	font-size: 8px;
-	margin-right: 3px;
-	line-height: 1;
-}
-
-.qa-pill-high {
-	background-color: #d63638 !important;
-	animation: qa-pulse-pill 2s infinite;
-}
-
-@keyframes qa-pulse-pill {
-	0% { box-shadow: 0 0 0 0 rgba(214, 54, 56, 0.7); }
-	70% { box-shadow: 0 0 0 4px rgba(214, 54, 56, 0); }
-	100% { box-shadow: 0 0 0 0 rgba(214, 54, 56, 0); }
-}
-
-.qa-pill-medium {
-	background-color: #dba617 !important;
-	color: #1d2327 !important;
-}
-
-.qa-pill-low,
-.qa-pill-green {
-	background-color: #00a32a !important;
-	color: #ffffff !important;
-}
-
-.qa-pill-zero {
-	background-color: rgba(255, 255, 255, 0.2) !important;
-	color: #c3c4c7 !important;
-}
-
-.qa-sub-orb {
-	display: inline-block !important;
-	width: 9px !important;
-	height: 9px !important;
-	border-radius: 50% !important;
-	margin-right: 9px !important;
-	vertical-align: middle !important;
-	flex-shrink: 0 !important;
-	box-sizing: border-box !important;
-	transition: transform 0.15s ease, box-shadow 0.15s ease !important;
-}
-
-#wpadminbar .ab-sub-wrapper li:hover .qa-sub-orb {
-	transform: scale(1.3);
-}
-
-.qa-orb-blue {
-	background-color: #2271b1 !important;
-	box-shadow: 0 0 6px rgba(34, 113, 177, 0.8) !important;
-}
-
-.qa-orb-red {
-	background-color: #d63638 !important;
-	box-shadow: 0 0 6px rgba(214, 54, 56, 0.9) !important;
-}
-
-.qa-orb-yellow {
-	background-color: #dba617 !important;
-	box-shadow: 0 0 6px rgba(219, 166, 23, 0.8) !important;
-}
-
-.qa-orb-green {
-	background-color: #00a32a !important;
-	box-shadow: 0 0 6px rgba(0, 163, 42, 0.8) !important;
-}
-
-.qa-orb-purple {
-	background-color: #8250df !important;
-	box-shadow: 0 0 6px rgba(130, 80, 223, 0.8) !important;
-}
-
-.qa-orb-grey {
-	background-color: #8c8f94 !important;
-	box-shadow: 0 0 5px rgba(140, 143, 148, 0.7) !important;
-}
-
-.qa-orb-gear {
-	background-color: #72aee6 !important;
-	box-shadow: 0 0 5px rgba(114, 174, 230, 0.7) !important;
-}
-
-.qa-sub-item-wrap {
-	display: flex !important;
-	align-items: center !important;
-	justify-content: space-between !important;
-	width: 100% !important;
-	min-width: 215px !important;
-	box-sizing: border-box !important;
-}
-
-.qa-sub-left {
-	display: inline-flex !important;
-	align-items: center !important;
-	margin-right: 14px !important;
-	white-space: nowrap !important;
-}
-
-.qa-sub-count {
-	float: none !important;
-	margin-left: auto !important;
-	font-weight: 700 !important;
-	color: #ffffff !important;
-	background: rgba(255, 255, 255, 0.2) !important;
-	padding: 1px 7px !important;
-	border-radius: 9px !important;
-	font-size: 11px !important;
-	line-height: 14px !important;
-	display: inline-block !important;
-}
-
-/* -------------------------------------------------------------
- * 2. Menu Badge Styling
- * ---------------------------------------------------------- */
-.qa-menu-badge-critical {
-	background-color: #d63638 !important;
-	color: #fff !important;
-}
-
-/* -------------------------------------------------------------
  * 3. Notice Hub Header & Wrap
  * ---------------------------------------------------------- */
 .wp-quiet-admin-wrap {
@@ -271,6 +96,7 @@
 .dot-red { background-color: #d63638; }
 .dot-yellow { background-color: #dba617; }
 .dot-green { background-color: #00a32a; }
+.dot-blue { background-color: #2271b1; }
 .dot-other { background-color: #72aee6; }
 
 .qa-tab-badge {
@@ -306,7 +132,7 @@
 }
 
 .qa-tab-badge.badge-snoozed.has-count {
-	background: #8250df !important;
+	background: #50575e !important;
 	color: #ffffff !important;
 }
 
@@ -455,6 +281,7 @@
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
+	gap: 10px;
 	background: #f6f7f7;
 	padding: 10px 16px;
 	border-bottom: 1px solid #f0f0f1;
@@ -466,6 +293,7 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
+	margin-right: auto;
 	font-size: 13px;
 	color: #1d2327;
 }
@@ -525,6 +353,23 @@
 	display: block !important;
 	visibility: visible !important;
 	opacity: 1 !important;
+}
+
+/* Suppress redundant native close/dismiss X controls & Freemius duplicate labels inside captured notices */
+.qa-raw-notice-wrapper .notice-dismiss,
+.qa-raw-notice-wrapper [class*="notice-dismiss"],
+.qa-raw-notice-wrapper .ti-notice-dismiss,
+.qa-raw-notice-wrapper .rsssl-close-warning-x,
+.qa-raw-notice-wrapper .fs-close,
+.qa-raw-notice-wrapper .fs-plugin-title,
+.qa-raw-notice-wrapper .om-notice-dismiss,
+.qa-raw-notice-wrapper .aioseo-dismiss,
+.qa-raw-notice-wrapper .wpforms-dismiss-button,
+.qa-raw-notice-wrapper .dashicons-dismiss,
+.qa-raw-notice-wrapper a:has(> .dashicons-dismiss),
+.qa-raw-notice-wrapper a[aria-label="Dismiss this notice"],
+.qa-raw-notice-wrapper button[aria-label="Dismiss this notice"] {
+	display: none !important;
 }
 
 /* Preserve layout & gutter for LiteSpeed Cache and icon-bearing notices */
@@ -612,7 +457,7 @@
 .qa-card-actions {
 	margin-top: 24px;
 	padding-top: 18px;
-	border-top: 1px solid #e2e8f0;
+	border-top: 1px solid #dcdcde;
 	display: flex;
 	align-items: center;
 	justify-content: flex-start;
@@ -645,8 +490,12 @@
 	color: #1d2327;
 }
 
+.qa-plugin-filter-bar {
+	margin: 12px 0 0 0;
+}
+
 .qa-plugins-table-wrapper {
-	margin-top: 14px;
+	margin-top: 12px;
 	max-height: 420px;
 	overflow-y: auto;
 	border: 1px solid #dcdcde;
@@ -656,6 +505,9 @@
 .qa-plugins-table th {
 	font-weight: 600;
 	background: #f6f7f7;
+	position: sticky;
+	top: 0;
+	z-index: 2;
 }
 
 .qa-status-tag {
@@ -727,338 +579,6 @@
 	color: #ffffff;
 	box-shadow: 0 1px 3px rgba(214, 54, 56, 0.35);
 }
-
-/* -------------------------------------------------------------
- * 10. Left Sidebar Menu Multi-Pill Badges (#adminmenu)
- * ---------------------------------------------------------- */
-#adminmenu a .qa-sidebar-badge-group,
-#adminmenu .wp-submenu a .qa-sidebar-badge-group {
-	display: inline-flex !important;
-	align-items: center !important;
-	gap: 4px !important;
-	float: none !important;
-	margin: 0 0 0 6px !important;
-	vertical-align: middle !important;
-}
-
-#adminmenu .qa-side-pill,
-#adminmenu .wp-submenu .qa-side-pill {
-	display: inline-block !important;
-	font-size: 11px !important;
-	font-weight: 600 !important;
-	line-height: 18px !important;
-	height: 18px !important;
-	min-width: 18px !important;
-	padding: 0 6px !important;
-	border-radius: 9px !important;
-	text-align: center !important;
-	color: #ffffff !important;
-	box-sizing: border-box !important;
-}
-
-#adminmenu .qa-side-pill.pill-red,
-#adminmenu .wp-submenu .qa-side-pill.pill-red {
-	background-color: #d63638 !important;
-	color: #ffffff !important;
-}
-
-#adminmenu .qa-side-pill.pill-yellow,
-#adminmenu .wp-submenu .qa-side-pill.pill-yellow {
-	background-color: #dba617 !important;
-	color: #1d2327 !important;
-}
-
-#adminmenu .qa-side-pill.pill-green,
-#adminmenu .wp-submenu .qa-side-pill.pill-green {
-	background-color: #00a32a !important;
-	color: #ffffff !important;
-}
-
-#adminmenu .qa-side-pill.pill-blue,
-#adminmenu .wp-submenu .qa-side-pill.pill-blue {
-	background-color: #2271b1 !important;
-	color: #ffffff !important;
-}
-
-/* -------------------------------------------------------------
- * 11. WordPress Core Tab & Callout Banners
- * ---------------------------------------------------------- */
-.qa-nav-tabs .qa-tab-wordpress .dashicons {
-	color: #2271b1;
-}
-
-.qa-nav-tabs .qa-tab-wordpress.nav-tab-active .dashicons {
-	color: #1d2327;
-}
-
-.qa-wp-critical-callout {
-	display: flex;
-	align-items: center;
-	background: #fcf0f1;
-	border: 1px solid #d63638;
-	border-left: 4px solid #d63638;
-	border-radius: 6px;
-	padding: 14px 18px;
-	margin-bottom: 22px;
-	gap: 14px;
-}
-
-.qa-wp-callout-icon {
-	color: #d63638;
-	display: flex;
-	align-items: center;
-}
-
-.qa-wp-callout-icon .dashicons {
-	font-size: 28px;
-	width: 28px;
-	height: 28px;
-}
-
-.qa-wp-callout-text {
-	flex: 1;
-}
-
-.qa-wp-callout-text strong {
-	display: block;
-	color: #8c1e20;
-	font-size: 14px;
-	margin-bottom: 2px;
-}
-
-.qa-wp-callout-text p {
-	margin: 0;
-	color: #50575e;
-	font-size: 13px;
-}
-
-/* -------------------------------------------------------------
- * 12. WordPress Tab Sub-Filter Navigation
- * ---------------------------------------------------------- */
-.qa-wp-subfilter-bar {
-	display: flex;
-	gap: 8px;
-	margin-bottom: 20px;
-	flex-wrap: wrap;
-}
-
-.qa-wp-filter-btn {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 6px 14px;
-	background: #ffffff;
-	border: 1px solid #c3c4c7;
-	border-radius: 20px;
-	font-size: 12px;
-	font-weight: 600;
-	color: #50575e;
-	cursor: pointer;
-	transition: all 0.15s ease;
-}
-
-.qa-wp-filter-btn:hover {
-	border-color: #2271b1;
-	color: #2271b1;
-	background: #f0f6fc;
-}
-
-.qa-wp-filter-btn.is-active {
-	background: #2271b1;
-	color: #ffffff;
-	border-color: #2271b1;
-}
-
-.qa-wp-filter-btn .qa-filter-count {
-	display: inline-block;
-	font-size: 10px;
-	padding: 1px 6px;
-	border-radius: 10px;
-	background: #e8e9eb;
-	color: #1d2327;
-}
-
-.qa-wp-filter-btn.is-active .qa-filter-count {
-	background: rgba(255, 255, 255, 0.3);
-	color: #ffffff;
-}
-
-.qa-wp-filter-btn .qa-filter-dot {
-	display: inline-block;
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-}
-
-.qa-wp-filter-btn .dot-red { background: #d63638; }
-.qa-wp-filter-btn .dot-yellow { background: #dba617; }
-.qa-wp-filter-btn .dot-blue { background: #2271b1; }
-
-.qa-priority-pill {
-	display: inline-block;
-	font-size: 10px;
-	font-weight: 600;
-	padding: 1px 6px;
-	border-radius: 4px;
-	margin-left: 6px;
-	vertical-align: middle;
-}
-
-.qa-priority-pill.pill-red {
-	background: #fcf0f1;
-	color: #d63638;
-	border: 1px solid #d63638;
-}
-
-.qa-priority-pill.pill-yellow {
-	background: #fcf9e8;
-	color: #8c6d00;
-	border: 1px solid #dba617;
-}
-
-.qa-priority-pill.pill-green {
-	background: #edfaef;
-	color: #007017;
-	border: 1px solid #00a32a;
-}
-
-.qa-priority-pill.pill-green-soft {
-	background: #f0fdf4;
-	color: #166534;
-	border: 1px solid #86efac;
-}
-
-.qa-priority-pill.pill-blue {
-	background: #f0f6fc;
-	color: #2271b1;
-	border: 1px solid #2271b1;
-}
-
-/* -------------------------------------------------------------
- * 13. Tab Navigation Multi-Pill Group (.qa-tab-pills-group)
- * ---------------------------------------------------------- */
-.qa-tab-pills-group {
-	display: inline-flex;
-	align-items: center;
-	gap: 3px;
-	margin-left: 6px;
-	vertical-align: middle;
-}
-
-.qa-tab-pill {
-	display: inline-block;
-	font-size: 10px;
-	font-weight: 700;
-	line-height: 16px;
-	height: 16px;
-	min-width: 16px;
-	padding: 0 5px;
-	border-radius: 8px;
-	text-align: center;
-	color: #ffffff;
-	box-sizing: border-box;
-}
-
-.qa-tab-pill.pill-red { background-color: #d63638; }
-.qa-tab-pill.pill-yellow { background-color: #dba617; color: #1d2327; }
-.qa-tab-pill.pill-blue { background-color: #2271b1; }
-.qa-tab-pill.pill-green { background-color: #00a32a; }
-.qa-tab-pill.pill-zero { background-color: #c3c4c7; color: #ffffff; }
-
-.qa-tab-badge.badge-all {
-	background: #2271b1;
-	color: #ffffff;
-}
-
-.qa-tab-badge.badge-green,
-.qa-tab-badge.badge-muted {
-	background: #00a32a;
-	color: #ffffff;
-}
-
-.qa-tab-badge.badge-history {
-	background: #646970;
-	color: #ffffff;
-}
-
-/* -------------------------------------------------------------
- * 14. Muted Notices Sub-Filter Bar
- * ---------------------------------------------------------- */
-.qa-muted-subfilter-bar,
-.qa-all-subfilter-bar {
-	display: flex;
-	gap: 8px;
-	margin-bottom: 20px;
-	flex-wrap: wrap;
-}
-
-.qa-muted-filter-btn,
-.qa-all-filter-btn {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 6px 14px;
-	background: #ffffff;
-	border: 1px solid #c3c4c7;
-	border-radius: 20px;
-	font-size: 12px;
-	font-weight: 600;
-	color: #50575e;
-	cursor: pointer;
-	transition: all 0.15s ease;
-}
-
-.qa-muted-filter-btn:hover {
-	border-color: #00a32a;
-	color: #00a32a;
-	background: #f0fdf4;
-}
-
-.qa-muted-filter-btn.is-active {
-	background: #00a32a;
-	color: #ffffff;
-	border-color: #00a32a;
-}
-
-.qa-all-filter-btn:hover {
-	border-color: #2271b1;
-	color: #2271b1;
-	background: #f0f6fc;
-}
-
-.qa-all-filter-btn.is-active {
-	background: #2271b1;
-	color: #ffffff;
-	border-color: #2271b1;
-}
-
-.qa-muted-filter-btn .qa-filter-count,
-.qa-all-filter-btn .qa-filter-count {
-	display: inline-block;
-	font-size: 10px;
-	padding: 1px 6px;
-	border-radius: 10px;
-	background: #e8e9eb;
-	color: #1d2327;
-}
-
-.qa-muted-filter-btn.is-active .qa-filter-count,
-.qa-all-filter-btn.is-active .qa-filter-count {
-	background: rgba(255, 255, 255, 0.3);
-	color: #ffffff;
-}
-
-.qa-muted-filter-btn .qa-filter-dot,
-.qa-all-filter-btn .qa-filter-dot {
-	display: inline-block;
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-}
-
-.qa-muted-filter-btn .dot-green,
-.qa-all-filter-btn .dot-green { background: #00a32a; }
-.qa-muted-filter-btn .dot-other { background: #72aee6; }
 
 /* -------------------------------------------------------------
  * 15. Dismissed Archive Card & Undo Toast
@@ -1176,21 +696,9 @@
 	display: flex;
 	align-items: center;
 	gap: 14px;
-	box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 	z-index: 999999;
 	font-size: 13px;
-	animation: qa-toast-in 0.25s ease-out forwards;
-}
-
-@keyframes qa-toast-in {
-	from {
-		opacity: 0;
-		transform: translateY(20px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
 }
 
 .qa-undo-toast-btn {
@@ -1261,7 +769,7 @@
 	background: #ffffff;
 	border: 1px solid #c3c4c7;
 	border-radius: 6px;
-	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 	min-width: 200px;
 	z-index: 9999;
 	padding: 6px 0;
@@ -1269,12 +777,6 @@
 
 .qa-snooze-wrap.is-open .qa-snooze-dropdown {
 	display: block;
-	animation: qa-snooze-pop 0.15s ease-out;
-}
-
-@keyframes qa-snooze-pop {
-	from { opacity: 0; transform: translateY(4px); }
-	to { opacity: 1; transform: translateY(0); }
 }
 
 .qa-snooze-item {
@@ -1397,20 +899,6 @@
 	background: #fffdf5 !important;
 }
 
-.qa-snoozed-pill {
-	background: #fef3c7;
-	color: #92400e;
-	border: 1px solid #fde68a;
-	padding: 2px 7px;
-	border-radius: 4px;
-	font-size: 11px;
-	font-weight: 600;
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	margin-left: 6px;
-}
-
 .qa-btn-whitelist.is-active {
 	background: #f0fdf4 !important;
 	border-color: #00a32a !important;
@@ -1447,7 +935,7 @@
 .qa-notice-card.is-selected {
 	border-color: #2271b1 !important;
 	box-shadow: 0 0 0 1px #2271b1, 0 2px 6px rgba(0, 0, 0, 0.08) !important;
-	background: #f8fafc !important;
+	background: #f6f7f7 !important;
 }
 
 /* Floating Contextual Bulk Bar */
@@ -1460,19 +948,7 @@
 	border-radius: 8px;
 	padding: 10px 18px;
 	margin-bottom: 20px;
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
-	animation: qaSlideInDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes qaSlideInDown {
-	from {
-		opacity: 0;
-		transform: translateY(-8px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 .qa-bulk-bar-inner {
@@ -1546,506 +1022,529 @@
 	min-width: 200px !important;
 	background: #ffffff !important;
 	color: #1d2327 !important;
-	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25) !important;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2) !important;
 	border-radius: 6px !important;
 }
 
 .qa-card-snoozed {
-	border-left: 4px solid #8250df !important;
+	border-left: 4px solid #50575e !important;
 }
 
 /* -------------------------------------------------------------
- * 12. User Action Audit Trail & Portability Styles
+ * 18. Unified Settings Panels & Modules UI (Shared Grammar)
  * ---------------------------------------------------------- */
-.qa-audit-header-flex {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: 12px;
-	margin-bottom: 16px;
-}
-
-.qa-audit-header-flex h3 {
-	margin: 0 0 4px 0 !important;
-}
-
-.qa-audit-header-flex .description {
-	margin: 0 !important;
-}
-
-.qa-audit-table-wrapper {
+.qa-settings-panel {
 	background: #ffffff;
 	border: 1px solid #c3c4c7;
-	border-radius: 6px;
-	overflow: hidden;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+	border-radius: 4px;
+	padding: 18px 22px;
+	margin-bottom: 18px;
 }
 
-.qa-audit-table {
-	margin: 0 !important;
-	border: none !important;
+.qa-panel-header {
+	border-bottom: 1px solid #dcdcde;
+	padding-bottom: 12px;
+	margin-bottom: 12px;
 }
 
-.qa-audit-table th {
-	font-weight: 600 !important;
-	background: #f6f7f7 !important;
-	color: #1d2327 !important;
+.qa-panel-header h2 {
+	margin: 0 0 4px 0;
+	font-size: 16px;
+	font-weight: 600;
+	color: #1d2327;
 }
 
-.qa-audit-table td {
-	vertical-align: middle !important;
-	padding: 10px 12px !important;
+.qa-panel-header .description {
+	margin: 0;
 }
 
-.qa-audit-ago {
+.qa-modules-shaded-box {
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 3px;
+	padding: 14px 16px;
+	margin-bottom: 14px;
+}
+
+.qa-subsection-title {
+	margin: 0 0 2px 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: #1d2327;
+}
+
+.qa-subsection-desc {
+	margin: 0 0 10px 0 !important;
+}
+
+.qa-modules-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.qa-module-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 10px 12px;
+	background: #ffffff;
+	border: 1px solid #dcdcde;
+	border-radius: 3px;
+	cursor: pointer;
+}
+
+.qa-module-item:hover {
+	border-color: #2271b1;
+}
+
+.qa-module-item input[type="checkbox"] {
+	margin-top: 3px;
+	flex-shrink: 0;
+}
+
+.qa-module-desc {
+	display: block;
+	margin-top: 2px;
+	font-weight: 400;
+}
+
+.qa-radio-row {
+	display: inline-block;
+	margin-bottom: 6px;
+}
+
+.qa-panel-submit {
+	margin: 14px 0 0 0 !important;
+	padding: 0 !important;
+}
+
+.qa-panel-submit-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.qa-footer-credits {
+	margin-top: 16px;
+	color: #646970;
+}
+
+.qa-tab-icon {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	vertical-align: middle;
+}
+
+/* -------------------------------------------------------------
+ * 19. WordPress Native Theme (Default — Core-Adjacent Flat UI)
+ * ---------------------------------------------------------- */
+.wp-quiet-admin-wrap.qa-theme-native .qa-header {
+	background: transparent;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+	padding: 0 0 12px 0;
+	margin-bottom: 12px;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-header h1 {
+	font-size: 23px;
+	font-weight: 400;
+	line-height: 1.3;
+	margin: 0 0 4px 0;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-header h1 .dashicons {
+	display: none;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-subtitle {
+	font-size: 13px;
+	color: #646970;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-nav-tabs {
+	margin-bottom: 16px;
+	gap: 0;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-nav-tabs .nav-tab {
+	border-radius: 0;
+	padding: 6px 12px;
+	font-size: 13px;
+	font-weight: 600;
+	background: #dcdcde;
+	border-color: #c3c4c7;
+	color: #50575e;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-nav-tabs .nav-tab-active,
+.wp-quiet-admin-wrap.qa-theme-native .qa-nav-tabs .nav-tab:hover {
+	background: #f0f0f1;
+	color: #1d2327;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-notice-card {
+	border-radius: 2px;
+	border: 1px solid #c3c4c7;
+	border-left-width: 4px;
+	box-shadow: none;
+	margin-bottom: 12px;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-notice-card:hover {
+	transform: none;
+	box-shadow: none;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-card-meta {
+	background: #f6f7f7;
+	border-bottom: 1px solid #dcdcde;
+	padding: 8px 14px;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-card-body {
+	padding: 12px 14px;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-card-footer {
+	background: #f6f7f7;
+	border-top: 1px solid #dcdcde;
+	padding: 8px 14px;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-slug-pill {
+	background: #f0f0f1;
+	border: 1px solid #dcdcde;
+	color: #50575e;
+	border-radius: 2px;
+	font-size: 11px;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-empty-state {
+	background: #ffffff;
+	border: 1px solid #c3c4c7;
+	border-radius: 2px;
+	box-shadow: none;
+	padding: 36px 20px;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-settings-panel {
+	border-radius: 2px;
+	box-shadow: none;
+}
+
+.qa-core-icon {
+	color: #2271b1;
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	vertical-align: middle;
+}
+
+.qa-history-icon {
+	color: #646970;
+	font-size: 20px;
+	width: 20px;
+	height: 20px;
+	vertical-align: middle;
+	margin-right: 4px;
+}
+
+.qa-snoozed-pill {
+	background: #f0f0f1;
+	color: #3c434a;
+	border: 1px solid #c3c4c7;
+	padding: 2px 7px;
+	border-radius: 2px;
+	font-size: 11px;
+	font-weight: 600;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: 6px;
+}
+
+.qa-checkbox-spaced {
+	display: inline-block;
+	margin-top: 6px;
+}
+
+.qa-bulk-actions-bar {
+	display: none;
+}
+
+.qa-plugins-table .column-rule {
+	width: 340px;
+}
+
+/* Quiet text-link actions on notice cards (WordPress row-action style) */
+.qa-footer-left .button-link {
+	text-decoration: none;
+	margin-right: 12px;
+}
+
+.qa-footer-left .button-link:hover {
+	text-decoration: underline;
+}
+
+.qa-btn-whitelist.is-active {
+	color: #1d2327;
+	font-weight: 600;
+}
+
+.qa-btn-blacklist {
+	color: #b32d2e;
+}
+
+/* Priority pills (WordPress notice palette) */
+.qa-priority-pill {
+	display: inline-block;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1.6;
+	padding: 0 6px;
+	border-radius: 3px;
+	border: 1px solid #c3c4c7;
+	background: #f6f7f7;
+	color: #50575e;
+}
+
+.qa-priority-pill.pill-red { color: #b32d2e; border-color: #d63638; background: #fcf0f1; }
+.qa-priority-pill.pill-yellow { color: #614200; border-color: #dba617; background: #fcf9e8; }
+.qa-priority-pill.pill-blue { color: #0a4b78; border-color: #2271b1; background: #f0f6fc; }
+.qa-priority-pill.pill-green { color: #007017; border-color: #00a32a; background: #edfaef; }
+.qa-priority-pill.pill-green-soft { color: #50575e; border-color: #c3c4c7; background: #f6f7f7; }
+
+/* Keep the urgency color on the left edge of each card (shorthand border in the native block resets it) */
+.wp-quiet-admin-wrap.qa-theme-native .qa-card-high { border-left-color: #d63638; }
+.wp-quiet-admin-wrap.qa-theme-native .qa-card-medium { border-left-color: #dba617; }
+.wp-quiet-admin-wrap.qa-theme-native .qa-card-low { border-left-color: #00a32a; }
+.wp-quiet-admin-wrap.qa-theme-native .qa-card-other { border-left-color: #72aee6; }
+
+/* Grouped-by-Plugin Neutral WordPress Boxes (One Box Per Plugin) */
+.qa-grouped-grid {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.qa-plugin-group {
+	background: #ffffff;
+	border: 1px solid #c3c4c7;
+	border-radius: 2px;
+}
+
+.qa-plugin-group-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 9px 14px;
+	background: #f6f7f7;
+	border-bottom: 1px solid #dcdcde;
+	flex-wrap: wrap;
+	list-style: none;
+	cursor: pointer;
+}
+
+.qa-plugin-group-header::-webkit-details-marker {
+	display: none;
+}
+
+details.qa-plugin-group:not([open]) > .qa-plugin-group-header {
+	border-bottom: none;
+}
+
+.qa-plugin-group-title::before {
+	content: "\25BE";
 	font-size: 11px;
 	color: #646970;
-	margin-top: 2px;
+	margin-right: 2px;
+	display: inline-block;
 }
 
-.qa-audit-user {
+details.qa-plugin-group:not([open]) .qa-plugin-group-title::before {
+	content: "\25B8";
+}
+
+.qa-plugin-group-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+	color: #1d2327;
+}
+
+.qa-group-count {
+	color: #646970;
+	font-size: 12px;
+}
+
+.qa-plugin-group-actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.qa-plugin-group-actions .button-link {
+	text-decoration: none;
+	font-size: 12px;
+}
+
+.qa-plugin-group-actions .button-link:hover {
+	text-decoration: underline;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-notice-card.qa-notice-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin: 0;
+	padding: 10px 14px;
+	border: none;
+	border-left: 4px solid #00a32a;
+	border-bottom: 1px solid #f0f0f1;
+	border-radius: 0;
+	background: #ffffff;
+	overflow: visible;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-notice-card.qa-notice-row[data-all-group="high"] {
+	border-left-color: #d63638;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-notice-card.qa-notice-row[data-all-group="medium"] {
+	border-left-color: #dba617;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-notice-card.qa-notice-row[data-all-group="wordpress"] {
+	border-left-color: #2271b1;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-notice-card.qa-notice-row[data-all-group="muted"] {
+	border-left-color: #00a32a;
+}
+
+.wp-quiet-admin-wrap.qa-theme-native .qa-notice-card.qa-notice-row:last-child {
+	border-bottom: none;
+}
+
+.qa-notice-row-check {
+	padding-top: 8px;
+	flex-shrink: 0;
+}
+
+.qa-notice-row-content {
+	flex: 1;
+	min-width: 0;
+}
+
+.qa-notice-row-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-shrink: 0;
+	padding-top: 4px;
+}
+
+.qa-notice-row-actions .qa-row-snooze-link,
+.qa-notice-row-actions .qa-row-dismiss-link {
+	font-size: 12px;
+	color: #646970;
+	text-decoration: none;
+	padding: 2px 4px;
 	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.qa-notice-row-actions .qa-row-snooze-link .qa-snooze-caret {
+	font-size: 13px;
+	width: 13px;
+	height: 13px;
+	line-height: 13px;
+}
+
+.qa-notice-row-actions .qa-row-snooze-link:hover,
+.qa-notice-row-actions .qa-row-snooze-link:focus {
+	color: #2271b1;
+	text-decoration: underline;
+}
+
+.qa-notice-row-actions .qa-row-dismiss-link:hover,
+.qa-notice-row-actions .qa-row-dismiss-link:focus {
+	color: #b32d2e;
+	text-decoration: underline;
+}
+
+.qa-plugin-group-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+	padding: 7px 14px;
+	background: #f6f7f7;
+	border-top: 1px solid #dcdcde;
+}
+
+.qa-plugin-group-footer-left {
+	display: flex;
 	align-items: center;
 	gap: 8px;
 }
 
-.qa-audit-user img {
-	border-radius: 50%;
-	width: 22px;
-	height: 22px;
-}
-
-.qa-audit-username {
-	font-weight: 600;
-	color: #1d2327;
-}
-
-.qa-audit-login {
-	font-size: 11px;
-	background: #f0f0f1;
-	padding: 1px 4px;
-	border-radius: 3px;
-	color: #50575e;
-}
-
-.qa-audit-badge {
-	display: inline-block;
-	padding: 2px 8px;
-	border-radius: 10px;
-	font-size: 11px;
-	font-weight: 600;
-	line-height: 16px;
-	text-transform: capitalize;
-}
-
-.qa-audit-badge.badge-dismiss {
-	background-color: #fee2e2;
-	color: #991b1b;
-	border: 1px solid #fecaca;
-}
-
-.qa-audit-badge.badge-snooze {
-	background-color: #f5f3ff;
-	color: #6b21a8;
-	border: 1px solid #ddd6fe;
-}
-
-.qa-audit-badge.badge-wake {
-	background-color: #dcfce7;
-	color: #166534;
-	border: 1px solid #bbf7d0;
-}
-
-.qa-audit-badge.badge-purge {
-	background-color: #fef2f2;
-	color: #b91c1c;
-	border: 1px solid #fca5a5;
-}
-
-.qa-audit-badge.badge-info {
-	background-color: #e0f2fe;
-	color: #0369a1;
-	border: 1px solid #bae6fd;
-}
-
-.qa-audit-summary-text {
-	color: #2c3338;
-	font-size: 13px;
-}
-
-.qa-audit-empty {
-	padding: 36px 20px;
-	text-align: center;
-	color: #646970;
-}
-
-.qa-audit-empty .dashicons {
-	font-size: 32px;
-	width: 32px;
-	height: 32px;
-	margin-bottom: 8px;
-	color: #8c8f94;
-}
-
-.qa-audit-empty p {
-	font-size: 13px;
-	margin: 0;
-}
-
-.qa-portability-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-	gap: 20px;
-	margin-top: 16px;
-}
-
-.qa-portability-box {
-	background: #ffffff;
-	border: 1px solid #c3c4c7;
-	border-radius: 6px;
-	padding: 20px;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-.qa-portability-box h4 {
-	margin: 0 0 8px 0;
-	font-size: 15px;
-	font-weight: 600;
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	color: #1d2327;
-}
-
-.qa-portability-box h4 .dashicons {
-	color: #2271b1;
-}
-
-.qa-portability-box p {
-	color: #50575e;
-	font-size: 13px;
-	line-height: 1.5;
-	margin: 0 0 16px 0;
-}
-
-.qa-import-file-row {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	flex-wrap: wrap;
-}
-
-.qa-import-file-row input[type="file"] {
-	max-width: 250px;
+.qa-plugin-group-footer-left .button-link {
 	font-size: 12px;
+	text-decoration: none;
 }
 
-button:disabled .dashicons-lock {
-	color: #a7aaad;
+.qa-plugin-group-footer-left .button-link:hover {
+	text-decoration: underline;
 }
 
-/* -------------------------------------------------------------
- * 12. Support & Sponsorship Section
- * ---------------------------------------------------------- */
-.qa-support-card {
-	background: #ffffff;
-	border: 1px solid #c3c4c7;
-	border-radius: 8px;
-	padding: 24px;
+.qa-plugin-group-footer .qa-action-sep {
+	color: #c3c4c7;
+	font-size: 11px;
+}
+
+.qa-plugin-group-footer-right {
+	margin-left: auto;
+}
+
+.qa-plugin-group-footer .qa-btn-dismiss-plugin:hover,
+.qa-plugin-group-footer .qa-btn-dismiss-plugin:focus {
+	color: #b32d2e;
+	border-color: #b32d2e;
+}
+
+/* Quiet inline Dismissed view row meta & Restore link */
+.qa-history-row-meta {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 24px;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 6px;
+	font-size: 12px;
+	color: #50575e;
 }
 
-.qa-support-card-left {
-	display: flex;
-	align-items: flex-start;
-	gap: 16px;
-	flex: 1 1 500px;
-}
-
-.qa-support-icon .dashicons {
-	font-size: 32px;
-	width: 32px;
-	height: 32px;
-	color: #d63638;
-}
-
-.qa-support-text h3 {
-	margin: 0 0 6px 0;
-	font-size: 16px;
-	font-weight: 600;
+.qa-history-row-meta strong {
 	color: #1d2327;
 }
 
-.qa-support-text p {
-	margin: 0;
-	color: #50575e;
-	font-size: 13px;
-	line-height: 1.5;
-}
-
-.qa-support-actions {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	flex-wrap: wrap;
-}
-
-.qa-btn-sponsor {
-	background: #ffffff !important;
-	border-color: #dcdcde !important;
-	color: #2c3338 !important;
-	font-weight: 600 !important;
-	padding: 4px 14px !important;
-}
-
-.qa-btn-sponsor:hover {
-	border-color: #ea4aaa !important;
-	color: #ea4aaa !important;
-}
-
-.qa-btn-paypal {
-	background: #0070ba !important;
-	border-color: #0070ba !important;
-	font-weight: 600 !important;
-	padding: 4px 14px !important;
-}
-
-.qa-btn-paypal:hover {
-	background: #003087 !important;
-	border-color: #003087 !important;
-}
-
-.qa-btn-discuss {
-	border-color: #dcdcde !important;
-	color: #2c3338 !important;
-	font-weight: 600 !important;
-	padding: 4px 14px !important;
-}
-
-.qa-btn-discuss:hover {
-	border-color: #2271b1 !important;
-	color: #2271b1 !important;
-}
-
-/* -------------------------------------------------------------
- * 12. Targeted Client-Side In-App Review Prompt Suppression
- * Silences isolated review nags rendered inside JavaScript SPAs (React/Vue)
- * without touching or breaking page layout containers.
- * ---------------------------------------------------------- */
-.cff-review-notice,
-.cff_review_notice,
-.cff_review_notice_step_1,
-.sbi-review-notice,
-.sbi_review_notice,
-.sb-review-notice,
-.cff-notice-alert,
-#cff-admin-app .cff-review-notice,
-#sbi-admin-app .sbi-review-notice,
-#cff-admin-app .cff_review_notice,
-#sbi-admin-app .sbi_review_notice,
-.cff-review-step {
-	display: none !important;
-}
-
-
-/* -------------------------------------------------------------
- * 18. Formula Rate Shipping Style Section Cards
- * ---------------------------------------------------------- */
-.qa-sections-toolbar {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	margin: 0 0 16px 0;
-	font-size: 13px;
-	font-weight: 600;
-}
-
-.qa-sections-toolbar a {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	color: #0284c7;
+.qa-notice-row-actions .qa-row-restore-link {
+	font-size: 12px;
+	color: #2271b1;
 	text-decoration: none;
-	padding: 4px 10px;
-	border-radius: 6px;
-	background: #ffffff;
-	border: 1px solid #cbd5e1;
-	transition: all 0.15s ease;
+	padding: 2px 4px;
 }
 
-.qa-sections-toolbar a:hover {
-	background: #f0f9ff;
-	border-color: #0284c7;
-	color: #0369a1;
-}
-
-.qa-sections-toolbar .dashicons {
-	font-size: 16px;
-	width: 16px;
-	height: 16px;
-	line-height: 16px;
-}
-
-.qa-toolbar-sep {
-	color: #94a3b8;
-}
-
-.formula-section-card {
-	background: #ffffff !important;
-	border: 1px solid #cbd5e1 !important;
-	border-radius: 10px !important;
-	margin-bottom: 24px !important;
-	box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05) !important;
-	overflow: hidden !important;
-	display: block !important;
-	transition: box-shadow 0.2s ease;
-}
-
-.formula-section-card:hover {
-	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08) !important;
-}
-
-.formula-section-card .card-header {
-	padding: 16px 24px !important;
-	display: flex !important;
-	align-items: center !important;
-	justify-content: space-between !important;
-	color: #ffffff !important;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
-}
-
-.formula-section-card .card-header h3 {
-	margin: 0 !important;
-	padding: 0 !important;
-	color: #ffffff !important;
-	font-size: 16px !important;
-	font-weight: 700 !important;
-	display: flex !important;
-	align-items: center !important;
-	gap: 10px !important;
-	letter-spacing: -0.2px !important;
-}
-
-.formula-section-card .card-header h3 .dashicons {
-	font-size: 20px !important;
-	width: 20px !important;
-	height: 20px !important;
-	line-height: 20px !important;
-	color: #ffffff !important;
-}
-
-/* Card Gradient Themes directly modeled on Formula Rate Shipping */
-.card-theme-general .card-header {
-	background: linear-gradient(135deg, #1e293b 0%, #334155 100%) !important;
-}
-
-.card-theme-item-rules .card-header {
-	background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%) !important;
-}
-
-.card-theme-location .card-header {
-	background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
-}
-
-.card-theme-import-export .card-header {
-	background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%) !important;
-}
-
-/* Card Badges in Header */
-.formula-section-card .card-header .card-badge {
-	font-size: 11px !important;
-	font-weight: 600 !important;
-	padding: 4px 12px !important;
-	border-radius: 999px !important;
-	background: rgba(255, 255, 255, 0.18) !important;
-	color: #ffffff !important;
-	text-transform: uppercase !important;
-	letter-spacing: 0.5px !important;
-	border: 1px solid rgba(255, 255, 255, 0.28) !important;
-	display: inline-block !important;
-	line-height: 1.4 !important;
-}
-
-/* Collapsible Summary Bar */
-.card-summary-bar {
-	background-color: #f8fafc !important;
-	border-bottom: 1px solid #e2e8f0 !important;
-	padding: 10px 24px !important;
-	display: flex !important;
-	align-items: center !important;
-	justify-content: space-between !important;
-	cursor: pointer !important;
-	user-select: none !important;
-	transition: background-color 0.2s ease !important;
-}
-
-.card-summary-bar:hover {
-	background-color: #f1f5f9 !important;
-}
-
-.card-summary-text {
-	font-size: 12px !important;
-	font-weight: 500 !important;
-	color: #475569 !important;
-	display: flex !important;
-	align-items: center !important;
-	gap: 14px !important;
-	flex-wrap: wrap !important;
-}
-
-.card-summary-text span {
-	display: inline-flex !important;
-	align-items: center !important;
-	gap: 6px !important;
-}
-
-.card-summary-text strong.summary-pill {
-	background: #e2e8f0 !important;
-	color: #334155 !important;
-	padding: 2px 8px !important;
-	border-radius: 4px !important;
-	font-size: 11px !important;
-	font-weight: 700 !important;
-	letter-spacing: 0.2px !important;
-}
-
-.card-summary-text strong.summary-pill.summary-pill-green {
-	background: #dcfce7 !important;
-	color: #166534 !important;
-}
-
-.card-summary-text strong.summary-pill.summary-pill-red {
-	background: #fee2e2 !important;
-	color: #991b1b !important;
-}
-
-.card-toggle-icon {
-	font-size: 20px !important;
-	color: #64748b !important;
-	transition: transform 0.25s ease !important;
-	display: inline-block !important;
-	width: 20px !important;
-	height: 20px !important;
-	line-height: 20px !important;
-	text-align: center !important;
-}
-
-.formula-section-card.is-collapsed .card-toggle-icon {
-	transform: rotate(-180deg) !important;
-}
-
-/* Card Body Content */
-.formula-section-card .card-body {
-	padding: 24px 28px !important;
-	background: #ffffff !important;
-}
-
-.formula-section-card.is-collapsed .card-body {
-	display: none;
+.qa-notice-row-actions .qa-row-restore-link:hover,
+.qa-notice-row-actions .qa-row-restore-link:focus {
+	color: #135e96;
+	text-decoration: underline;
 }

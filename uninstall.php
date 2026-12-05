@@ -19,12 +19,16 @@ $options_to_delete = array(
 	'wp_quiet_admin_settings',
 	'wp_quiet_admin_stored_notices',
 	'wp_quiet_admin_audit_log',
+	'wp_quiet_admin_migrated_v115',
+	'wp_quiet_admin_migrated_v118',
 );
+
+// Site transients used by WP Quiet Admin.
+delete_site_transient( 'wpqa_github_latest_release' );
 
 if ( is_multisite() ) {
 	// If multisite, delete options across all sites in the network.
-	global $wpdb;
-	$blog_ids = $wpdb->get_col( "SELECT blog_id FROM {$wpdb->blogs}" );
+	$blog_ids = get_sites( array( 'fields' => 'ids', 'number' => 0 ) );
 
 	if ( is_array( $blog_ids ) ) {
 		foreach ( $blog_ids as $blog_id ) {
@@ -32,6 +36,7 @@ if ( is_multisite() ) {
 			foreach ( $options_to_delete as $option_name ) {
 				delete_option( $option_name );
 			}
+			delete_transient( 'wpqa_installed_plugins_map' );
 			restore_current_blog();
 		}
 	}
@@ -40,4 +45,5 @@ if ( is_multisite() ) {
 	foreach ( $options_to_delete as $option_name ) {
 		delete_option( $option_name );
 	}
+	delete_transient( 'wpqa_installed_plugins_map' );
 }
