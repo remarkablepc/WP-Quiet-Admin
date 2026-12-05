@@ -294,17 +294,17 @@ class WP_Quiet_Admin_Admin_Page {
 			</div>
 
 			<?php if ( $is_saved ) : ?>
-				<div class="notice notice-success is-dismissible">
+				<div class="notice notice-success is-dismissible inline">
 					<p><?php esc_html_e( 'Settings saved successfully!', 'wp-quiet-admin' ); ?></p>
 				</div>
 			<?php endif; ?>
 			<?php if ( ! empty( $_GET['imported'] ) ) : ?>
-				<div class="notice notice-success is-dismissible">
+				<div class="notice notice-success is-dismissible inline">
 					<p><?php esc_html_e( 'Settings imported successfully! Whitelist rules and blacklist filters have been updated.', 'wp-quiet-admin' ); ?></p>
 				</div>
 			<?php endif; ?>
 			<?php if ( ! empty( $_GET['audit_cleared'] ) ) : ?>
-				<div class="notice notice-success is-dismissible">
+				<div class="notice notice-success is-dismissible inline">
 					<p><?php esc_html_e( 'User action audit trail cleared successfully.', 'wp-quiet-admin' ); ?></p>
 				</div>
 			<?php endif; ?>
@@ -312,11 +312,11 @@ class WP_Quiet_Admin_Admin_Page {
 			$update_status = isset( $_GET['wpqa_update_status'] ) ? sanitize_key( wp_unslash( $_GET['wpqa_update_status'] ) ) : '';
 			if ( 'up_to_date' === $update_status ) :
 			?>
-				<div class="notice notice-success is-dismissible">
+				<div class="notice notice-success is-dismissible inline">
 					<p><?php printf( esc_html__( 'Quiet Admin for WP is up to date (v%s).', 'wp-quiet-admin' ), esc_html( WP_QUIET_ADMIN_VERSION ) ); ?></p>
 				</div>
 			<?php elseif ( 'error' === $update_status ) : ?>
-				<div class="notice notice-error is-dismissible">
+				<div class="notice notice-error is-dismissible inline">
 					<p><?php esc_html_e( 'Could not reach GitHub to check for updates. Please try again in a few minutes.', 'wp-quiet-admin' ); ?></p>
 				</div>
 			<?php endif; ?>
@@ -355,7 +355,7 @@ class WP_Quiet_Admin_Admin_Page {
 					$msg = __( 'The JSON document does not contain recognizable Quiet Admin for WP settings.', 'wp-quiet-admin' );
 				}
 			?>
-				<div class="notice notice-error is-dismissible">
+				<div class="notice notice-error is-dismissible inline">
 					<p><?php echo esc_html( $msg ); ?></p>
 				</div>
 			<?php endif; ?>
