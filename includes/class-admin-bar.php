@@ -139,17 +139,6 @@ class WP_Quiet_Admin_Admin_Bar {
 			}
 		}
 
-		// Quiet Dismissed shortcut (shown whenever dismissed notices exist)
-		$archive_count = $counts['dismissed'] ?? 0;
-		if ( $archive_count > 0 ) {
-			$wp_admin_bar->add_node( array(
-				'parent' => 'wp-quiet-admin',
-				'id'     => 'wp-quiet-admin-history',
-				'title'  => '<span class="qa-sub-item-wrap"><span class="qa-sub-left">' . esc_html__( 'Dismissed', 'wp-quiet-admin' ) . '</span><span class="qa-sub-count">' . absint( $archive_count ) . '</span></span>',
-				'href'   => add_query_arg( array( 'tab' => 'all', 'view' => 'dismissed' ), $hub_url ),
-			) );
-		}
-
 		// Settings
 		$wp_admin_bar->add_node( array(
 			'parent' => 'wp-quiet-admin',

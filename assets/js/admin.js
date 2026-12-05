@@ -46,24 +46,28 @@
 		var $nativePill = $('#wp-admin-bar-wp-quiet-admin .qa-pill-native');
 		if ($nativePill.length) {
 			$nativePill.text(totalCount)
-				.removeClass('qa-pill-high qa-pill-medium qa-pill-core qa-pill-low')
 				.toggleClass('has-notices', totalCount > 0)
 				.toggleClass('is-zero', totalCount === 0);
 
 			if (totalCount > 0) {
 				var $subBar = $('.qa-all-subsubsub');
-				var highCount = parseInt(($subBar.find('[data-filter="high"] .count').text() || '').replace(/\D+/g, ''), 10) || 0;
-				var medCount  = parseInt(($subBar.find('[data-filter="medium"] .count').text() || '').replace(/\D+/g, ''), 10) || 0;
-				var coreCount = parseInt(($subBar.find('[data-filter="wordpress"] .count').text() || '').replace(/\D+/g, ''), 10) || 0;
-				if (highCount > 0) {
-					$nativePill.addClass('qa-pill-high');
-				} else if (medCount > 0) {
-					$nativePill.addClass('qa-pill-medium');
-				} else if (coreCount > 0) {
-					$nativePill.addClass('qa-pill-core');
-				} else {
-					$nativePill.addClass('qa-pill-low');
+				if ($subBar.length) {
+					var highCount = parseInt(($subBar.find('[data-filter="high"] .count').text() || '').replace(/\D+/g, ''), 10) || 0;
+					var medCount  = parseInt(($subBar.find('[data-filter="medium"] .count').text() || '').replace(/\D+/g, ''), 10) || 0;
+					var coreCount = parseInt(($subBar.find('[data-filter="wordpress"] .count').text() || '').replace(/\D+/g, ''), 10) || 0;
+					$nativePill.removeClass('qa-pill-high qa-pill-medium qa-pill-core qa-pill-low');
+					if (highCount > 0) {
+						$nativePill.addClass('qa-pill-high');
+					} else if (medCount > 0) {
+						$nativePill.addClass('qa-pill-medium');
+					} else if (coreCount > 0) {
+						$nativePill.addClass('qa-pill-core');
+					} else {
+						$nativePill.addClass('qa-pill-low');
+					}
 				}
+			} else {
+				$nativePill.removeClass('qa-pill-high qa-pill-medium qa-pill-core qa-pill-low');
 			}
 		}
 		$('#wp-admin-bar-wp-quiet-admin-all .qa-sub-count').text(totalCount);
