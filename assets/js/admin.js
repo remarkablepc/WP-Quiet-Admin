@@ -19,7 +19,6 @@
 		initSettingsCheckboxes();
 		initPluginTableFilter();
 		initAllSubfilters();
-		initHistorySubfilters();
 		initSnooze();
 		initUnsnooze();
 		initUndoToast();
@@ -151,12 +150,14 @@
 					if (response && response.success) {
 						var $cardClone = $card.clone(true);
 						var $parentGrid = $card.parent();
+						var $group = $card.closest('.qa-plugin-group');
+						var $groupClone = ($group.length && $group.find('.qa-notice-card').length === 1) ? $group.clone(true) : null;
 
 						$card.slideUp(250, function () {
 							$(this).remove();
 							updateBadgeCounters(response.data.counts);
 							checkEmptyState();
-							showUndoToast(noticeId, $cardClone, $parentGrid);
+							showUndoToast(noticeId, $cardClone, $parentGrid, null, null, $groupClone);
 						});
 					} else {
 						$card.removeClass('is-dismissing');
@@ -191,7 +192,7 @@
 
 			$btn.prop('disabled', true);
 			var $cards = (tab === 'non_critical')
-				? $('.qa-notices-grid .qa-notice-card').not('.qa-card-high')
+				? $('.qa-notices-grid .qa-notice-card').not('.qa-card-high, [data-all-group="high"]')
 				: $('.qa-notices-grid .qa-notice-card');
 			var $cardsClone = $cards.clone(true);
 			var $parentGrid = $('.qa-notices-grid');
@@ -338,7 +339,7 @@
 				function (response) {
 					if (response && response.success) {
 						// Fade out and remove all non-critical cards for this plugin (Critical alerts remain visible)
-						var $targets = $('.qa-notice-card[data-plugin-slug="' + slug + '"]').not('.qa-card-high');
+						var $targets = $('.qa-notice-card[data-plugin-slug="' + slug + '"]').not('.qa-card-high, [data-all-group="high"]');
 						if ($targets.length) {
 							$targets.slideUp(200, function () {
 								$(this).remove();
@@ -424,30 +425,6 @@
 	}
 
 	/**
-	 * Interactive sub-filter pills inside Archive Tab.
-	 */
-	function initHistorySubfilters() {
-		$(document).on('click', '.qa-history-filter-btn', function (e) {
-			e.preventDefault();
-			var $btn = $(this);
-			var filter = $btn.data('filter');
-
-			$('.qa-history-filter-btn').removeClass('is-active');
-			$btn.addClass('is-active');
-
-			if (filter === 'all') {
-				$('.qa-notices-grid .qa-notice-card').fadeIn(150);
-			} else if (filter === 'wordpress') {
-				$('.qa-notices-grid .qa-notice-card').hide();
-				$('.qa-notices-grid .qa-notice-card[data-is-core="1"]').fadeIn(150);
-			} else {
-				$('.qa-notices-grid .qa-notice-card').hide();
-				$('.qa-notices-grid .qa-notice-card[data-priority-group="' + filter + '"]').fadeIn(150);
-			}
-		});
-	}
-
-	/**
 	 * Handle Snooze notice actions.
 	 */
 	function initSnooze() {
@@ -483,12 +460,15 @@
 			e.preventDefault();
 			var $btn = $(this);
 			var $panel = $btn.closest('.qa-snooze-custom-panel');
-			var customDate = $panel.find('.qa-snooze-date-picker').val();
+			var $picker = $panel.find('.qa-snooze-date-picker');
+			var customDate = $picker.val();
 			var $card = $btn.closest('.qa-notice-card');
 			var noticeId = $card.data('notice-id');
 
 			if (!customDate) {
-				alert('Please select a date.');
+				$picker.css('border-color', '#d63638').focus().one('input change', function () {
+					$(this).css('border-color', '');
+				});
 				return;
 			}
 
@@ -515,12 +495,14 @@
 				if (response && response.success) {
 					var $cardClone = $card.clone(true);
 					var $parentGrid = $card.parent();
+					var $group = $card.closest('.qa-plugin-group');
+					var $groupClone = ($group.length && $group.find('.qa-notice-card').length === 1) ? $group.clone(true) : null;
 
 					$card.slideUp(250, function () {
 						$(this).remove();
 						updateBadgeCounters(response.data.counts);
 						checkEmptyState();
-						showUndoToast(noticeId, $cardClone, $parentGrid, response.data.message || 'Notice snoozed.');
+						showUndoToast(noticeId, $cardClone, $parentGrid, response.data.message || 'Notice snoozed.', null, $groupClone);
 					});
 				} else {
 					$card.removeClass('is-dismissing');
@@ -581,12 +563,13 @@
 	/**
 	 * Show Undo Toast Notification upon notice dismissal or snooze.
 	 */
-	function showUndoToast(noticeId, $cardClone, $parentGrid, customMsg, batchIds) {
+	function showUndoToast(noticeId, $cardClone, $parentGrid, customMsg, batchIds, $groupClone) {
 		lastDismissedItem = {
 			id: noticeId || null,
 			ids: batchIds || null,
 			$card: $cardClone,
-			$parent: $parentGrid
+			$parent: $parentGrid,
+			$groupClone: $groupClone || null
 		};
 
 		$('.qa-undo-toast').remove();
@@ -637,16 +620,21 @@
 				},
 				function (response) {
 					if (response && response.success) {
-						$('.qa-empty-state').remove();
-						if ($('.qa-notices-grid').length === 0) {
-							$('.qa-tab-content-area').append('<div class="qa-notices-grid"></div>');
+						if (item.$card && item.$card.length === 1 && item.$card.hasClass('qa-plugin-group')) {
+							$('.qa-empty-state').remove();
+							if ($('.qa-notices-grid').length === 0) {
+								$('.qa-tab-content-area').append('<div class="qa-notices-grid"></div>');
+							}
+							var $restoredGroup = item.$card.removeClass('is-dismissing').hide();
+							$restoredGroup.find('.qa-notice-card').removeClass('is-dismissing');
+							$('.qa-notices-grid').append($restoredGroup);
+							$restoredGroup.slideDown(250);
+							syncPluginGroups();
+							updateBadgeCounters(response.data.counts);
+							$('.qa-btn-dismiss-tab').prop('disabled', false);
+						} else {
+							window.location.reload();
 						}
-						var $restored = item.$card.removeClass('is-dismissing').hide();
-						$('.qa-notices-grid').append($restored);
-						$restored.slideDown(250);
-						updateBadgeCounters(response.data.counts);
-						$('.qa-btn-dismiss-tab').prop('disabled', false);
-						$('.qa-btn-clear-all').prop('disabled', false);
 					}
 				}
 			);
@@ -661,12 +649,26 @@
 				function (response) {
 					if (response && response.success) {
 						$('.qa-empty-state').remove();
-						var $restored = item.$card.removeClass('is-dismissing').hide();
-						item.$parent.prepend($restored);
-						$restored.slideDown(250);
+						if (item.$parent && item.$parent.length && $.contains(document, item.$parent[0])) {
+							var $restored = item.$card.removeClass('is-dismissing').hide();
+							item.$parent.prepend($restored);
+							$restored.slideDown(250);
+							syncPluginGroups();
+						} else if (item.$groupClone) {
+							if ($('.qa-notices-grid').length === 0) {
+								$('.qa-tab-content-area').append('<div class="qa-notices-grid"></div>');
+							}
+							var $restoredGroup = item.$groupClone.removeClass('is-dismissing').hide();
+							$restoredGroup.find('.qa-notice-card').removeClass('is-dismissing');
+							$('.qa-notices-grid').append($restoredGroup);
+							$restoredGroup.slideDown(250);
+							syncPluginGroups();
+						} else {
+							window.location.reload();
+							return;
+						}
 						updateBadgeCounters(response.data.counts);
 						$('.qa-btn-dismiss-tab').prop('disabled', false);
-						$('.qa-btn-clear-all').prop('disabled', false);
 					}
 				}
 			);
@@ -850,9 +852,12 @@
 		// Custom Bulk Snooze Click
 		$(document).on('click', '.qa-btn-bulk-snooze-custom', function (e) {
 			e.preventDefault();
-			var customDate = $('.qa-bulk-snooze-date-picker').val();
+			var $picker = $('.qa-bulk-snooze-date-picker');
+			var customDate = $picker.val();
 			if (!customDate) {
-				alert('Please select a date.');
+				$picker.css('border-color', '#d63638').focus().one('input change', function () {
+					$(this).css('border-color', '');
+				});
 				return;
 			}
 			executeBulkSnooze('custom', customDate);
@@ -1090,13 +1095,6 @@
 
 			var nonCriticalRemaining = Math.max(0, totalCount - (counts.high || 0));
 			$('.qa-btn-dismiss-tab[data-tab="non_critical"]').prop('disabled', nonCriticalRemaining === 0);
-		}
-
-		// Update Archive subfilter counts
-		var archiveTotal = counts.dismissed || 0;
-		$('.qa-history-filter-btn[data-filter="all"] .qa-filter-count').text(archiveTotal);
-		if (archiveTotal === 0) {
-			$('.qa-history-filter-btn .qa-filter-count').text(0);
 		}
 	}
 

@@ -113,7 +113,6 @@ class WP_Quiet_Admin_Notice_Manager {
 		add_action( 'wp_ajax_wp_quiet_admin_dismiss', array( $this, 'ajax_dismiss_notice' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_dismiss_tab', array( $this, 'ajax_dismiss_tab' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_undo_dismiss', array( $this, 'ajax_undo_dismiss' ) );
-		add_action( 'wp_ajax_wp_quiet_admin_clear_all', array( $this, 'ajax_clear_all_notices' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_bulk_dismiss', array( $this, 'ajax_bulk_dismiss' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_restore_notice', array( $this, 'ajax_restore_notice' ) );
 		add_action( 'wp_ajax_wp_quiet_admin_purge_history', array( $this, 'ajax_purge_history' ) );
@@ -1599,39 +1598,6 @@ class WP_Quiet_Admin_Notice_Manager {
 
 		wp_send_json_success( array(
 			'message' => __( 'History cleared.', 'wp-quiet-admin' ),
-			'counts'  => $this->get_notice_counts(),
-		) );
-	}
-
-	/**
-	 * AJAX Handler: Clear all active notices by safely moving them to the archive.
-	 */
-	public function ajax_clear_all_notices() {
-		check_ajax_referer( 'wp_quiet_admin_nonce', 'nonce' );
-
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
-		}
-
-		$notices   = $this->get_stored_notices();
-		$dismissed = 0;
-
-		foreach ( $notices as $id => $notice ) {
-			if ( empty( $notice['dismissed'] ) ) {
-				$notices[ $id ]['dismissed']     = true;
-				$notices[ $id ]['dismissed_by']  = $this->get_current_actor_name();
-				$notices[ $id ]['dismissed_at']  = time();
-				$notices[ $id ]['snoozed_until'] = 0;
-				$dismissed++;
-			}
-		}
-
-		if ( $dismissed > 0 ) {
-			$this->save_stored_notices( $notices );
-		}
-
-		wp_send_json_success( array(
-			'message' => sprintf( __( '%d notice(s) moved to History.', 'wp-quiet-admin' ), $dismissed ),
 			'counts'  => $this->get_notice_counts(),
 		) );
 	}
