@@ -1054,15 +1054,15 @@ class WP_Quiet_Admin_Admin_Page {
 											</td>
 											<td>
 												<div class="qa-segmented-control" data-plugin-slug="<?php echo esc_attr( $slug ); ?>">
-													<label class="qa-segment <?php echo ( ! $is_white && ! $is_black ) ? 'is-active segment-normal' : ''; ?>">
+													<label class="qa-segment segment-normal<?php echo ( ! $is_white && ! $is_black ) ? ' is-active' : ''; ?>">
 														<input type="radio" name="plugin_rules[<?php echo esc_attr( $slug ); ?>]" value="normal" <?php checked( ! $is_white && ! $is_black ); ?> />
 														<span><?php esc_html_e( 'Hub (Default)', 'wp-quiet-admin' ); ?></span>
 													</label>
-													<label class="qa-segment <?php echo $is_white ? 'is-active segment-whitelist' : ''; ?>">
+													<label class="qa-segment segment-whitelist<?php echo $is_white ? ' is-active' : ''; ?>">
 														<input type="radio" name="plugin_rules[<?php echo esc_attr( $slug ); ?>]" value="whitelist" <?php checked( $is_white ); ?> />
 														<span><?php esc_html_e( 'Show in Admin', 'wp-quiet-admin' ); ?></span>
 													</label>
-													<label class="qa-segment <?php echo $is_black ? 'is-active segment-blacklist' : ''; ?>">
+													<label class="qa-segment segment-blacklist<?php echo $is_black ? ' is-active' : ''; ?>">
 														<input type="radio" name="plugin_rules[<?php echo esc_attr( $slug ); ?>]" value="blacklist" <?php checked( $is_black ); ?> />
 														<span><?php esc_html_e( 'Mute Non-Critical', 'wp-quiet-admin' ); ?></span>
 													</label>

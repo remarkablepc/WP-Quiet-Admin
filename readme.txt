@@ -4,7 +4,7 @@ Tags: admin notices, quiet admin, notice manager, snooze notices, clean admin, d
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.1.11
+Stable tag: 1.1.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,6 +91,10 @@ Peer-to-peer discussions, questions, and feature ideas are hosted on our GitHub 
 1. Notices screen grouped by plugin with urgency filter links, per-plugin rules, and Dismiss Non-Critical.
 
 == Changelog ==
+
+= 1.1.12 =
+* Fixed: Per-Plugin Notice Rules toggle (Hub / Show in Admin / Mute Non-Critical) now keeps its active color highlight immediately when selecting a non-default option, without waiting for a page reload.
+* Improved: Replaced the browser confirm() popup on "Clear Dismissed" with a clean inline two-click confirmation button ("Confirm Clear?").
 
 = 1.1.11 =
 * Fixed: Hide Elementor's `<i class="e-notice__dismiss">` close icon and neutralize its double inner left accent bar inside Notice Hub cards while keeping native text dismiss links intact.

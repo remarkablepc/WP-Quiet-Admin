@@ -3,11 +3,11 @@
 [![License: GPL v2](https://img.shields.io/badge/License-GPLv2-blue.svg)](https://www.gnu.org/licenses/gpl-2.0)
 [![WordPress](https://img.shields.io/badge/WordPress-5.8%2B-21759b.svg?logo=wordpress)](https://wordpress.org/)
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4.svg?logo=php)](https://www.php.net/)
-[![Release](https://img.shields.io/badge/version-1.1.11-green.svg)](https://github.com/remarkablepc/WP-Quiet-Admin/releases)
+[![Release](https://img.shields.io/badge/version-1.1.12-green.svg)](https://github.com/remarkablepc/WP-Quiet-Admin/releases)
 [![Sponsor @remarkablepc](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/remarkablepc?utm_source=wp-quiet-admin&utm_medium=github-readme)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal%20%2F%20Venmo-00457C?logo=paypal)](https://www.paypal.com/ncp/payment/EKH76RTYHH24S)
 
-> **Download:** [wp-quiet-admin.zip (v1.1.11)](https://github.com/remarkablepc/WP-Quiet-Admin/releases/latest/download/wp-quiet-admin.zip)  
+> **Download:** [wp-quiet-admin.zip (v1.1.12)](https://github.com/remarkablepc/WP-Quiet-Admin/releases/latest/download/wp-quiet-admin.zip)  
 > *Install using the `wp-quiet-admin.zip` release asset rather than GitHub's "Code -> Download ZIP" button, which extracts into `WP-Quiet-Admin-main` instead of `wp-quiet-admin`.*
 
 **Quiet Admin for WP** moves WordPress admin notices off your regular screens and into a single, native WordPress inbox grouped by plugin and sorted by urgency. Critical errors and core updates still pass through by default so nothing important gets hidden.
@@ -33,7 +33,7 @@ Instead of hiding everything with a blanket CSS rule (which also buries fatal er
 ## Performance & Architecture
 
 - **Zero frontend overhead:** Bails early for logged-out visitors, non-admin users, and unrelated `admin-ajax.php` / Heartbeat requests.
-- **Minimal admin payload:** Regular admin pages load a ~4 KB stylesheet and ~6 KB vanilla JS (no jQuery). Full Hub assets load only on the Quiet Admin screen, and the packaged ZIP is ~82 KB.
+- **Minimal admin payload:** Regular admin pages load a ~4 KB stylesheet and ~6 KB vanilla JS (no jQuery). Full Hub assets load only on the Quiet Admin screen, and the packaged ZIP is ~80 KB.
 - **Bounded database storage:** Uses `autoload = false`, skips repeat `wp_options` writes on unchanged page loads, caches `get_plugins()` in a 1-hour transient, and caps Active (150) and Dismissed (100) buckets separately.
 - **14-day 2-stage retention:** Unread non-critical notices move into `Dismissed` (tagged `Auto-dismissed`) after 14 days, then delete after one more cycle. Active Critical, Core, and Snoozed notices are never auto-dismissed.
 - **Accurate plugin attribution:** Uses PHP callback Reflection on `admin_notices` hooks plus shared-SDK object inspection (Freemius, Themeisle) before falling back to HTML heuristics.

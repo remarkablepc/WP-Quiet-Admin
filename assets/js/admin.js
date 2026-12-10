@@ -370,6 +370,13 @@
 			$label.addClass('is-active');
 			$label.find('input[type="radio"]').prop('checked', true).trigger('change');
 		});
+
+		$(document).on('change', '.qa-segment input[type="radio"]', function () {
+			var $label = $(this).closest('.qa-segment');
+			var $control = $label.closest('.qa-segmented-control');
+			$control.find('.qa-segment').removeClass('is-active');
+			$label.addClass('is-active');
+		});
 	}
 
 	/**
@@ -741,15 +748,27 @@
 	}
 
 	/**
-	 * Handle Clear Dismissed from inline Dismissed view.
+	 * Handle Clear Dismissed from inline Dismissed view using a 2-click inline confirm.
 	 */
 	function initPurgeHistory() {
 		$(document).on('click', '.qa-btn-purge-history', function (e) {
 			e.preventDefault();
-			if (!confirm('Are you sure you want to permanently clear all dismissed notices?')) {
+			var $btn = $(this);
+
+			if (!$btn.data('qa-armed')) {
+				$btn.data('qa-armed', true);
+				$btn.data('qa-orig-html', $btn.html());
+				$btn.text('Confirm Clear?').css({ color: '#b32d2e', borderColor: '#d63638' });
+				var timer = setTimeout(function () {
+					$btn.data('qa-armed', false);
+					$btn.html($btn.data('qa-orig-html')).css({ color: '', borderColor: '' });
+				}, 4000);
+				$btn.data('qa-arm-timer', timer);
 				return;
 			}
-			var $btn = $(this);
+
+			clearTimeout($btn.data('qa-arm-timer'));
+			$btn.data('qa-armed', false);
 			$btn.prop('disabled', true);
 
 			$.post(
