@@ -1,0 +1,186 @@
+/**
+ * Quiet Admin for WP — Lightweight Admin Bar Stylesheet
+ * Loaded globally only when the Admin Bar indicator is active.
+ */
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin > .ab-item {
+	display: flex;
+	align-items: center;
+	height: 32px;
+	padding: 0 8px;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .ab-icon {
+	font-family: dashicons;
+	font-size: 18px;
+	margin-right: 4px;
+	vertical-align: middle;
+	line-height: 1;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-bar-badges-group {
+	display: inline-flex;
+	align-items: center;
+	margin-left: 6px;
+	line-height: 1;
+	vertical-align: middle;
+}
+
+/* Native WordPress Count Badge */
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native {
+	display: inline-block;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	border-radius: 9px;
+	background: #646970;
+	color: #ffffff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	text-align: center;
+	box-sizing: border-box;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.has-notices,
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.qa-pill-high {
+	background: #d63638;
+	color: #ffffff;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.qa-pill-medium {
+	background: #dba617;
+	color: #1d2327;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.qa-pill-core {
+	background: #2271b1;
+	color: #ffffff;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.qa-pill-low {
+	background: #00a32a;
+	color: #ffffff;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-pill-native.is-zero {
+	background: rgba(255, 255, 255, 0.16);
+	color: #c3c4c7;
+}
+
+/* Admin Bar Dropdown Items */
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-sub-item-wrap {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	min-width: 195px;
+	box-sizing: border-box;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-sub-left {
+	display: inline-flex;
+	align-items: center;
+	margin-right: 12px;
+	white-space: nowrap;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-sub-count {
+	float: none;
+	margin-left: auto;
+	font-weight: 600;
+	color: #f0f0f1;
+	background: rgba(255, 255, 255, 0.16);
+	padding: 1px 6px;
+	border-radius: 9px;
+	font-size: 11px;
+	line-height: 14px;
+	display: inline-block;
+}
+
+/* Minimal Admin Bar Dropdown Notice Previews */
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-bar-preview-first {
+	border-top: 1px solid rgba(255, 255, 255, 0.12);
+	margin-top: 4px;
+	padding-top: 4px;
+}
+
+#wpadminbar .ab-top-menu > #wp-admin-bar-wp-quiet-admin > .ab-sub-wrapper {
+	width: 330px;
+	min-width: 330px;
+	max-width: 330px;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .ab-submenu,
+#wpadminbar #wp-admin-bar-wp-quiet-admin .ab-submenu > li {
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .ab-submenu .ab-item {
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-bar-preview-line {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	font-size: 12px;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-preview-main {
+	flex: 1 1 0%;
+	width: 0;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-bar-dismiss-x {
+	flex: 0 0 auto;
+	margin-left: auto;
+	padding: 0 5px;
+	font-size: 15px;
+	line-height: 18px;
+	color: #a7aaad;
+	cursor: pointer;
+	border-radius: 3px;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-bar-dismiss-x:hover {
+	color: #ffffff;
+	background: #d63638;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-preview-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	flex-shrink: 0;
+	display: inline-block;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-orb-red { background-color: #d63638; }
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-orb-yellow { background-color: #dba617; }
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-orb-green { background-color: #00a32a; }
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-preview-source {
+	color: #ffffff;
+	font-weight: 600;
+	flex-shrink: 0;
+}
+
+#wpadminbar #wp-admin-bar-wp-quiet-admin .qa-preview-text {
+	color: #c3c4c7;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

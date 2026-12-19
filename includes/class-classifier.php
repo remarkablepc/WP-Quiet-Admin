@@ -38,7 +38,7 @@ class WP_Quiet_Admin_Classifier {
 		'/\b(upgrade\s+to\s+pro|get\s+pro|buy\s+pro|go\s+pro|upgrade\s+now|purchase\s+a\s+license|unlock\s+all\s+features|premium\s+version|unlock\s+pro|pro\s+features|pro\s+addon|get\s+premium)\b/i',
 		
 		// Sales, discounts & coupons
-		'/\b(black\s+friday|cyber\s+monday|bfcm|flash\s+sale|anniversary\s+sale|birthday\s+sale|spring\s+sale|winter\s+sale|new\s+year\s+sale|halloween\s+sale|holiday\s+sale|special\s+discount|exclusive\s+deal|exclusive\s+offer|huge\s+discount|massive\s+discount|save\s+big|save\s+up\s+to|\d+%\s+off|coupon\s+code|promo\s+code|discount\s+code|limited\s+time\s+offer|limited[\s-]time\s+deal|pricing\s+plans|summer\s+sale|claim\s+your\s+discount|grab\s+the\s+deal)\b/i',
+		'/\b(black\s+friday|cyber\s+monday|halloween\s+sale|holiday\s+sale|special\s+discount|\d+%\s+off|coupon\s+code|limited\s+time\s+offer|pricing\s+plans|summer\s+sale)\b/i',
 		
 		// Marketing, Newsletter, Social & Telemetry
 		'/\b(opt[\s-]in|subscribe\s+to\s+our\s+newsletter|join\s+our\s+community|follow\s+us\s+on|like\s+us\s+on|join\s+our\s+facebook|telegram\s+channel|discord\s+server)\b/i',
@@ -83,11 +83,16 @@ class WP_Quiet_Admin_Classifier {
 
 		$tags = array();
 
-		// 1. Detect standard WordPress notice CSS classes
-		$has_error_class   = ( false !== strpos( $lower_html, 'notice-error' ) || false !== strpos( $lower_html, ' error ' ) || preg_match( '/\b(notice-error|error)\b/', $lower_html ) );
-		$has_warning_class = ( false !== strpos( $lower_html, 'notice-warning' ) || false !== strpos( $lower_html, 'update-nag' ) );
-		$has_info_class    = ( false !== strpos( $lower_html, 'notice-info' ) );
-		$has_success_class = ( false !== strpos( $lower_html, 'notice-success' ) || false !== strpos( $lower_html, 'updated' ) );
+		// 1. Detect standard WordPress notice CSS classes (inspect class="..." attributes only,
+		// so words like "error" inside URLs, IDs, or body text never falsely trigger Critical).
+		$class_attr_str = '';
+		if ( preg_match_all( '/\bclass=["\']([^"\']+)["\']/i', $lower_html, $class_matches ) ) {
+			$class_attr_str = ' ' . implode( ' ', $class_matches[1] ) . ' ';
+		}
+		$has_error_class   = (bool) preg_match( '/(?<![a-z0-9\-_])(notice-error|error)(?![a-z0-9\-_])/', $class_attr_str );
+		$has_warning_class = (bool) preg_match( '/(?<![a-z0-9\-_])(notice-warning|update-nag)(?![a-z0-9\-_])/', $class_attr_str );
+		$has_info_class    = (bool) preg_match( '/(?<![a-z0-9\-_])notice-info(?![a-z0-9\-_])/', $class_attr_str );
+		$has_success_class = (bool) preg_match( '/(?<![a-z0-9\-_])(notice-success|updated)(?![a-z0-9\-_])/', $class_attr_str );
 
 		// 2. Check for Low Priority (Marketing, Upsells, Reviews)
 		$low_score = 0;

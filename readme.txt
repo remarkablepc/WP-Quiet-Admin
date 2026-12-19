@@ -1,10 +1,10 @@
-=== WP Quiet Admin ===
+=== Quiet Admin for WP ===
 Contributors: remarkablepc, jdavidhewitt
 Tags: admin notices, quiet admin, notice manager, snooze notices, clean admin, disable notices, notification center
 Requires at least: 5.8
-Tested up to: 6.7
+Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.22
+Stable tag: 1.1.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,37 +14,36 @@ Tame the noisy WordPress dashboard by triaging admin notices by priority into a 
 
 Tired of the endless barrage of *"Leave us a 5-star review"*, *"Upgrade to Pro for 40% off"*, and aggressive upsell banners cluttering every single page of your WordPress admin?
 
-**WP Quiet Admin** brings peace, focus, and productivity back to your WordPress dashboard.
+**Quiet Admin for WP** brings peace, focus, and productivity back to your WordPress dashboard.
 
-Instead of crudely hiding all notices with CSS (which can dangerously bury vital security and fatal database alerts), WP Quiet Admin acts like an **Intelligent Priority Inbox** for your admin notices:
+Instead of crudely hiding all notices with CSS (which can dangerously bury vital security and fatal database alerts), Quiet Admin for WP uses PHP callback attribution to identify the exact plugin behind each notice and starts with a lightweight, WordPress-native 1-tab inbox sorted by urgency:
 
-* 🔴 **Critical Notices (Red)**: Fatal errors, security advisories, broken database tables, and critical dependency failures. Active critical notices are permanently preserved and never auto-purged!
-* 🟡 **Warnings & Updates (Yellow)**: Plugin and theme updates, recommended backups, deprecated calls, and configuration warnings.
-* 🟢 **Reviews & Promos (Green)**: Promotions, review prompts, upsells, discount codes, newsletters, and general status notices with interactive sub-filters.
-* 🔵 **WordPress Core**: Dedicated first tab specifically for official WordPress updates, maintenance notices, and core advisories.
-* 🟣 **Snoozed**: Dedicated queue for scheduled sleeper notices ordered by wake-up date with early-wake controls.
-* ⚪ **Archive**: Searchable repository of dismissed notices with one-click restoration, Ctrl+Z undo support, and permanent purge controls.
+* **Core-Adjacent 2-Tab Layout:** `Notices` | `Settings & Modules`. Notices are grouped by plugin, ordered by highest urgency (Critical, Warnings & Updates, WordPress Core, Reviews & Promos), with native WordPress filter links and quiet `Snoozed` / `Dismissed` views that stay hidden when empty.
+* **Admin Bar-First:** A single severity-colored count pill (Red, Yellow, Blue, Green) with the top 5 notices and a quick dismiss button right in the dropdown.
+* **Modular Architecture:** Enable only what you need (Snooze Scheduler, Aggressive Capture). Disabled modules register zero hooks and add zero UI clutter.
+* **Flexible Menu Location:** Choose a single clean location: Top Admin Bar (default) or Dashboard Sidebar.
+* **Lightweight by Design:** Zero overhead for logged-out visitors, non-admin users, and unrelated AJAX/Heartbeat requests. Regular admin pages load only a ~3 KB stylesheet and a ~5 KB dependency-free script.
 
 ### Intelligent Classification Engine
 Our semantic keyword and DOM parser analyzes notice structure, classes, and language to accurately distinguish between urgent technical errors and deceptive promotional banners disguised as alerts.
 
-### Checkbox Multi-Selection & Floating Bulk Bar
-Need to triage multiple notices at once? Select individual notice checkboxes or use the master Select All to reveal a sleek floating bulk actions bar with instant "Dismiss Selected" and "Snooze Selected" controls.
+### Checkbox Multi-Selection & Bulk Actions
+Need to triage multiple notices at once? Select notice checkboxes to reveal a bulk actions bar with "Dismiss Selected" (and "Snooze Selected" when the Snooze Scheduler is enabled).
 
-### Snooze Notices Like an Email Inbox
-Busy working on your site and can't address a notice right now? Snooze individual notices or selected batches for Tomorrow (+24 hours), 1 Week (+7 days), 1 Month (+30 days), or choose a custom date with a lightweight native browser date picker. Snoozed notices disappear from active views and badge counts until their wake-up date arrives.
+### Optional Snooze Scheduler
+Busy working on your site and can't address a notice right now? Enable the Snooze Scheduler module to snooze individual notices or selected batches for Tomorrow, 1 Week, 1 Month, or a custom date. Snoozed notices move to the `Snoozed` view and leave badge counts until their wake-up date arrives.
 
 ### Guaranteed Safety Pass-Through
-Unlike blunt notice hiders, WP Quiet Admin keeps Critical/Red notices and WordPress Core alerts visible on live administrative screens by default, ensuring you never miss a site-breaking issue or security update while on the job.
+Unlike blunt notice hiders, Quiet Admin for WP keeps Critical/Red notices and WordPress Core alerts visible on live administrative screens by default, ensuring you never miss a site-breaking issue or security update while on the job.
 
-### Traffic-Light Ergonomics
-Monitor your site's alert status at a glance with color-coded pill counters integrated seamlessly into the top Admin Toolbar and left sidebar submenu, completely free of horizontal scrolling.
+### Severity-Colored Admin Bar Badge
+One count badge in the top Admin Toolbar, colored by the most urgent active notice: red for Critical, yellow for Warnings & Updates, blue for WordPress Core, green when only reviews and promos remain.
 
 ### Incident Recovery with Ctrl+Z
-Did you accidentally dismiss an important notice out of habit? Press Ctrl+Z (or Cmd+Z on Mac) or click the floating Undo toast notification to immediately bring it back.
+Did you accidentally dismiss an important notice out of habit? Press Ctrl+Z (or Cmd+Z on Mac) or click the Undo toast to bring it back. Dismissed notices are also kept for 14 days under the `Dismissed` view.
 
-### Show in Admin & Mute Everywhere Rules
-Take complete control over notice sources. Toggle "Show in Admin" on trusted plugins so their notices appear on regular screens too, or use "Mute Everywhere" to permanently purge and silence persistent spam offenders.
+### Show in Admin & Mute Non-Critical Rules
+Take complete control over notice sources. Every plugin group includes "Show in Admin" (let a trusted plugin's notices appear on regular screens too) and "Mute Non-Critical" (silence promos and warnings from persistent offenders while never blocking genuine Critical errors).
 
 == Installation ==
 
@@ -55,53 +54,121 @@ Take complete control over notice sources. Toggle "Show in Admin" on trusted plu
 == Frequently Asked Questions ==
 
 = Will this hide critical errors or security warnings? =
-No. By default, WP Quiet Admin has Critical Pass-Through enabled. Any high-priority notices (such as fatal errors, security alerts, or database warnings) will continue to display on standard admin pages so you can resolve them immediately. Furthermore, active critical notices and snoozed notices are permanently preserved and never auto-purged by the retention cleanup.
+No. By default, Quiet Admin for WP has Critical Pass-Through enabled. Any high-priority notices (such as fatal errors, security alerts, or database warnings) will continue to display on standard admin pages so you can resolve them immediately. Furthermore, active critical notices and snoozed notices are permanently preserved and never auto-purged by the retention cleanup.
 
 = How does the Snooze feature work? =
-Click the Snooze button on any notice card (or select multiple notices with checkboxes) and choose whether to snooze until Tomorrow, 1 Week, 1 Month, or Pick a Date using your browser's native date picker. The notices are moved to the dedicated Snoozed tab and their badge counters are decremented. When their wake-up date arrives, they automatically awaken and re-appear in active priority tabs.
+Enable the Snooze Scheduler module in Settings & Modules. Then click "Snooze" on any notice (or select several with checkboxes) and choose Tomorrow, 1 Week, 1 Month, or Pick a Date. Snoozed notices move to the `Snoozed` view on the Notices screen and automatically return when their wake-up date arrives.
 
 = What does "Show in Admin" do? =
-When you set a plugin to "Show in Admin" (either from its notice card or in Rules & Settings), its notices will appear both on regular WordPress admin screens and inside the Quiet Admin hub.
+When you set a plugin to "Show in Admin" (from its plugin group on the Notices screen, or in Settings & Modules), its notices will appear both on regular WordPress admin screens and inside the Quiet Admin hub.
 
-= Can I completely mute a spammy plugin? =
-Yes. Clicking "Mute Plugin" (or selecting "Mute Everywhere" in settings) completely purges its notices from storage and blocks any new notices from that plugin across the entire dashboard.
+= Can I mute a spammy plugin without missing critical errors? =
+Yes. Clicking "Mute Non-Critical" on a plugin group (or selecting "Mute Non-Critical" in Settings) silences its promotional, informational, and warning notices across the dashboard while never blocking genuine Critical/Fatal alerts.
 
-= Why doesn't WP Quiet Admin delete ads and sidebar cards inside plugin settings pages? =
-It is tempting to think: "If it looks like an ad, why doesn't WP Quiet Admin delete it?"
+= Why doesn't Quiet Admin for WP delete ads and sidebar cards inside plugin settings pages? =
+It is tempting to think: "If it looks like an ad, why doesn't Quiet Admin for WP delete it?"
 
 There is a vital architectural reason why reputable notice managers never blindly scrape or delete elements from inside other plugins' settings bodies.
 
-If WP Quiet Admin started injecting aggressive DOM scrapers to delete sidebars or layout containers from third-party settings pages, it would inevitably cause catastrophic layout breakage: collapsing responsive grids, deleting license key activation boxes, removing legitimate support links, hiding save buttons, and breaking JavaScript event handlers.
+If Quiet Admin for WP started injecting aggressive DOM scrapers to delete sidebars or layout containers from third-party settings pages, it would inevitably cause catastrophic layout breakage: collapsing responsive grids, deleting license key activation boxes, removing legitimate support links, hiding save buttons, and breaking JavaScript event handlers.
 
-WP Quiet Admin is engineered as a safe, respectful traffic controller for the WordPress notification bus. It silences the floating banners that interrupt your workflow across the dashboard without tampering with the internal anatomy of third-party plugin screens.
+Quiet Admin for WP is engineered as a safe, respectful traffic controller for the WordPress notification bus. It silences the floating banners that interrupt your workflow across the dashboard without tampering with the internal anatomy of third-party plugin screens.
 
 = How does the Undo feature work? =
-When you dismiss or snooze a notice (or batch of notices), an interactive toast notification appears in the lower corner with an Undo button and keyboard shortcut reminder (Ctrl+Z or Cmd+Z). You can also visit the Archive or Snoozed tab anytime to restore or wake up notices.
+When you dismiss or snooze a notice (or batch of notices), an Undo toast appears with a keyboard shortcut reminder (Ctrl+Z or Cmd+Z). You can also open the `Dismissed` or `Snoozed` views on the Notices screen anytime to restore or wake up notices.
 
-= Is WP Quiet Admin open source? =
-Yes. WP Quiet Admin is free and open-source software by RemarkablePC / David Hewitt licensed under the GNU General Public License version 2 or later.
+= How do updates work? =
+Quiet Admin for WP checks its GitHub releases every 12 hours. Use "Check for updates" on the Plugins screen to check immediately; if a new version exists, you'll get an "Update Now" button right away.
 
-= Where can I get help or discuss WP Quiet Admin? =
-Peer-to-peer discussions, questions, and feature ideas are hosted on our GitHub Discussions forum at https://github.com/remarkablepc/WP-Quiet-Admin/discussions. Please note that WP Quiet Admin is independent, free open-source software provided as-is without individual, one-on-one technical support. Community members are warmly encouraged to collaborate and help one another in the discussion forums.
+= Is Quiet Admin for WP open source? =
+Yes. Quiet Admin for WP is free and open-source software by RemarkablePC / David Hewitt licensed under the GNU General Public License version 2 or later.
+
+= Where can I get help or discuss Quiet Admin for WP? =
+Peer-to-peer discussions, questions, and feature ideas are hosted on our GitHub Discussions forum at https://github.com/remarkablepc/WP-Quiet-Admin/discussions. Please note that Quiet Admin for WP is independent, free open-source software provided as-is without individual, one-on-one technical support. Community members are warmly encouraged to collaborate and help one another in the discussion forums.
 
 == Screenshots ==
 
-1. The WP Quiet Admin notification hub with 6 streamlined tabs and traffic-light color coding.
-2. Contextual floating Bulk Actions bar with multi-selection count and batch Snooze/Dismiss controls.
-3. Dedicated Snoozed tab with wake-up timers and instant "Wake Up Now" triggers.
-4. Reviews & Promos stream with interactive sub-filters for Promotions & Upsells and Informational notices.
-5. Interactive Snooze dropdown with quick presets and native lightweight date picker.
-6. Live color-coded pill counters in the top Admin Toolbar and adjacent sidebar badges.
-7. Dedicated Rules & Settings panel for Show in Admin, Mute Everywhere, and pass-through configuration.
+1. Notices screen grouped by plugin with urgency filter links, per-plugin rules, and Dismiss Non-Critical.
 
 == Changelog ==
 
-= 1.0.22 =
-* Feature: Added `in_admin_header` and `welcome_panel` buffering plus `wp_dashboard_setup` promotional dashboard widget interception so upsell widgets and top-bar banners are triaged into the Quiet Admin Hub.
-* Feature: Added `initLateNoticeSweep` and `wp_quiet_admin_capture_dom_notice` AJAX endpoint to catch late-rendered or JS-injected notices on the Dashboard.
-* Fix: Synchronized pass-through notice dismissal AJAX action (`wp_quiet_admin_dismiss`) and live toolbar/sidebar badge counter updates when closing pass-through notices on standard admin screens.
-* Enhancement: Expanded promotional & seasonal sale heuristic patterns (BFCM, Flash Sales, Anniversary/Birthday sales, promo codes) and high-frequency plugin signature dictionary.
-* Cleanup: Added GitHub release transient cleanup to `uninstall.php`.
+= 1.1.12 =
+* Fixed: Per-Plugin Notice Rules toggle (Hub / Show in Admin / Mute Non-Critical) now keeps its active color highlight immediately when selecting a non-default option, without waiting for a page reload.
+* Improved: Replaced the browser confirm() popup on "Clear Dismissed" with a clean inline two-click confirmation button ("Confirm Clear?").
+
+= 1.1.11 =
+* Fixed: Hide Elementor's `<i class="e-notice__dismiss">` close icon and neutralize its double inner left accent bar inside Notice Hub cards while keeping native text dismiss links intact.
+* Fixed: Removed Dashboard Widget interception from Aggressive Capture so interactive Dashboard widgets (such as WP Mail SMTP charts) stay on the Dashboard under WordPress's native Screen Options; previously captured dashboard-widget cards auto-clean on Hub load.
+* Fixed: Aggressive Capture JS sweep now serializes notice HTML before setting `display: none`, attributes WordPress Core's Plugin Dependencies warning to WordPress Core, and collapses duplicate variants.
+* Fixed: Low-priority promotional notices with live incrementing counters (e.g. spam-blocked counts) now deduplicate cleanly, and Themeisle `wpcf7_redirect` notices attribute to `wpcf7-redirect` instead of `contact-form-7`.
+
+= 1.1.10 =
+* UI/UX: Restored WordPress's standard native plugin update row on `plugins.php` with inline AJAX `Check for updates` (no page jump) and removed the redundant update button from Settings.
+* UI/UX: Cleaned up the Admin Bar dropdown (renamed `All Notices` to `Notice Hub`, removed `Snoozed` & `Dismissed` links, fixed dropdown width and quick-dismiss `×` on both frontend and `wp-admin`, and preserved severity pill colors on the Settings tab).
+* UI/UX: Fixed bulk `Snooze Selected` button contrast on dark bar, fixed dropdown `bottom: auto` positioning, removed jarring browser `confirm()` popups on reversible actions, and stripped Themeisle's inline `.dashicons-dismiss` links.
+* Lifecycle: Increased default `Notice Retention` to 14 days and switched to a 2-stage lifecycle where expired unread non-critical notices move to `Dismissed` (labeled `Auto-dismissed X ago`) for one retention cycle before permanent deletion.
+* Attribution: Added late-hook Reflection wrapping (`-999998`) and shared-SDK object introspection (Freemius / Themeisle) to minimize HTML fallback guessing, plus `filemtime()` cache-busting on plugin assets.
+
+= 1.1.9 =
+* Performance: Eliminated redundant `wp_options` writes on repeat admin page loads (`0` DB writes in Query Monitor when notices haven't changed) and preserved original capture timestamps.
+* Performance: Cached `get_installed_plugins()` in a 1-hour transient keyed by `active_plugins` (eliminating per-request disk scans), skipped non-Quiet-Admin `admin-ajax.php`/Heartbeat requests completely, and guarded frontend initialization so logged-in non-admin users load zero classes.
+* Performance: Added independent storage bucket caps (`150` Active + `100` History, never pruning Critical/Core/Snoozed alerts) so `wp_options` stays strictly bounded without active spam ever wiping out 7-day History, lowered GitHub check timeout to 4s, and excluded repo screenshots from the release ZIP (~46% smaller package).
+* UI/UX: Consolidated Snoozed and Dismissed into quiet WordPress-native `.subsubsub` links (`| Snoozed (N)` when enabled, `| Dismissed (N)`, both hidden when 0) so the Hub stays at 2 clean tabs (`Notices` | `Settings & Modules`), made Per-Plugin Rules always-on core, updated the Admin Bar pill to reflect highest active severity (Red/Yellow/Blue/Green), and clarified the Collected Notices subtitle.
+
+= 1.1.8 =
+* UI/UX: Restored 4px per-notice left-edge urgency color strips (Red Critical, Yellow Warnings & Updates, Blue WordPress Core, Green Reviews & Promos) while keeping outer plugin boxes neutral.
+* UI/UX: Inverted dismiss button hierarchy — promoted group "Dismiss All (N)" to a real WordPress secondary button and demoted per-row "Dismiss" to a quiet row-action link so chatty plugins stay calm.
+* UI/UX: Stripped `is-dismissible` on rendered Hub cards and suppressed duplicate third-party native close `×` icons inside `.qa-raw-notice-wrapper`.
+* Fix: Added normalized notice hashing (`generate_notice_id()`) and a one-time v1.1.8 migration to re-key and re-classify legacy stored notices, eliminating duplicate shared-SDK notices across Lite/Pro and stale Critical flags.
+* Fix: Synced Admin Bar and sidebar badge counts on Hub page load so notices captured during the Hub page request never leave the toolbar count behind.
+* Hardening: Added `wp_unslash()` across POST/GET sanitization, updated `uninstall.php` to clean up all migration options/transients using `get_sites()`, and fixed `build.ps1 -Publish` to read release notes from `readme.txt`.
+
+= 1.1.7 =
+* Safety: Added structural DOM guard to the optional Aggressive Capture script (`assets/js/admin-global.js`) so notices nested inside `<form>`, `<table>`, `<noscript>`, `.postbox`, `#application-passwords-section`, `.health-check-body`, or containing form inputs are never swept or hidden.
+* Safety: Added server-side `is_protected_dom_notice()` guard in `ajax_capture_dom_notice()` so one-time Application Passwords, form-embedded alerts, and profile/Site Health screen alerts are never hidden or stored.
+* Tests: Expanded CLI unit test suite to 55 passing assertions.
+
+= 1.1.6 =
+* UI/UX: Moved per-plugin permanent rules ("Show in Admin | Mute Non-Critical") out of the collapsible plugin header into the left side of the expanded box footer, cleanly separated from one-time "Dismiss All (N)" on the right. Collapsed plugin headers now show only the plugin name and notice count.
+
+= 1.1.5 =
+* Settings: Replaced the single WordPress Core Notices checkbox with a clear 3-way dropdown: Show Critical & Update Alerts Only (hide Welcome panel) [Default], Show All WordPress Core Notices (including Welcome panel), or Capture All in Quiet Admin.
+* Fix: Stripped WordPress's hidden `.screen-reader-text` ("Dismiss this notice.") before checking core confirmations so `"Plugin activated."` and `"Profile updated."` are reliably exempted and purged from legacy storage.
+* Fix: Exempted WordPress's one-time Application Password creation banner and `<noscript>` Site Health fallbacks so they are never captured or hidden.
+* Fix: Improved shared SDK attribution (`/libs/`, `/vendor/`, ThemeIsle SDK) and Lite/Pro base-name matching so Feedzy Premium notices never get misattributed to Robin Image Optimizer, with a one-time `v1.1.5` storage cleanup.
+* Tests: Expanded CLI unit test suite to 52 passing assertions.
+
+= 1.1.4 =
+* Fix: Stopped third-party plugin banners that reuse `id="message"` (such as Really Simple SSL's review nag) from leaking through `is_core_feedback_notice()` onto live admin screens and the Quiet Admin hub.
+* Fix: Restricted `notice-error`/`error` classification in `WP_Quiet_Admin_Classifier` to actual `class="..."` attributes so words like `error` in URLs or attributes never falsely trigger Critical pass-through.
+* Fix: Added shared vendor SDK awareness (`/vendor/`, ThemeIsle SDK, Freemius, Appsero) so notices emitted from shared PHP libraries are attributed to the plugin actually named in the notice instead of a sibling plugin.
+* Fix: Added `really-simple-ssl` and `feedzy-rss-feeds` signatures plus a lightweight one-time cleanup migration to purge legacy stored `"Plugin activated."`/`"Plugin updated."` messages, re-attribute misassigned notices, and deduplicate.
+* Tests: Added 6 new regression assertions covering `id="message"` nags, class-only error detection, and attribution accuracy (45 assertions total).
+
+= 1.1.3 =
+* UI: Made each plugin group box collapsible using native HTML `<details open>` (expanded by default, zero extra JavaScript).
+* UX: Added a per-plugin "Dismiss All (N)" link inside the bottom footer of plugin boxes with 2 or more notices — hidden whenever a group is collapsed so you can never blind-dismiss a Critical alert, with full Ctrl+Z Undo support.
+
+= 1.1.2 =
+* UI: Grouped notices by plugin into clean, neutral WordPress boxes (ordered by each plugin's most urgent notice) with Show in Admin and Mute Non-Critical shown once in each plugin header.
+* UI: Removed outer card colored borders and redundant colored text pills so each notice keeps its own native WordPress left stripe without visual clutter.
+* Safety: Replaced "Mute Everywhere" with "Mute Non-Critical" — muting a plugin silences its promos, warnings, and info notices while never blocking genuine Critical/Fatal alerts.
+* Tests: Added unit test coverage verifying Mute Non-Critical drops promos while preserving Critical alerts.
+
+= 1.1.1 =
+* Fix: Notices that were allowed through to the screen could be re-processed a second time, which could overwrite their exact plugin attribution with a keyword guess. Allowed notices are now tagged so they are processed once.
+* Tests: Added real attribution tests against fixture plugin files (functions, object methods, static methods, closures, single-file plugins).
+* UI: Removed the last non-WordPress purple/slate colors, decorative animations, heavy shadows, and inline styles. Show in Admin / Mute Plugin are now quiet text links on each card instead of buttons.
+
+= 1.1.0 =
+* Architecture: Introduced modular opt-in architecture (Separate Priority Tabs, Per-Plugin Rules, Snooze & Archive, Aggressive Capture, Agency & Governance Tools). Disabled modules register zero hooks and add zero UI clutter. Existing installs automatically preserve their full feature set on upgrade.
+* UI: Added clean, flat WordPress Native theme (default for fresh installs) alongside the opt-in Color-Coded Modern theme, retiring mismatched settings cards and glowing toolbar orbs.
+* UI: Default 1-tab Notices view sorts by urgency (Critical, Warnings & Updates, WordPress Core, Reviews & Promos) with native WordPress .subsubsub inline filter links.
+* Branding: Renamed display name to Quiet Admin for WP (internal folder/slug and option keys preserved for seamless upgrades).
+* UX: Added single Menu Location setting (Top Admin Bar default, or Dashboard Sidebar) to avoid duplicate badges.
+* Bug Fix: Replaced broad HTML keyword guessing with PHP callback Reflection on admin_notices hooks for accurate plugin attribution.
+* Bug Fix: Exempted native WordPress action confirmations (#message, "Plugin activated.", "Settings saved.") from capture and DOM sweeps.
+* Performance: Zero PHP/CSS/JS overhead for logged-out public visitors; ~90% lighter assets on regular admin pages (4.2 KB admin-bar.css + 4.4 KB dependency-free vanilla admin-global.js); in-memory notice caching and per-request plugin list caching.
 
 = 1.0.20 =
 * Fix: Resolved plugin activation fatal error by ensuring standard archive folder hierarchy with UNIX forward slashes in release packages.
