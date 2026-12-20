@@ -33,3 +33,11 @@ error_log
 *.conflict
 * ([0-9])*
 * ([0-9]).*
+
+# Safety Net (Secrets, Client Data, Build & Scratch)
+dist/
+.env
+.env.*
+*.csv
+*.sql
+scratch/
