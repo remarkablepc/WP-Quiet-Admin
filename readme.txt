@@ -1,5 +1,5 @@
 === Quiet Admin for WordPress ===
-Contributors: remarkablepc, jdavidhewitt
+Contributors: remarkablepc
 Tags: admin notices, quiet admin, notice manager, snooze notices, clean admin, disable notices, notification center
 Requires at least: 5.8
 Tested up to: 6.8
