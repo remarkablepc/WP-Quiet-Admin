@@ -150,7 +150,7 @@ if ($Publish) {
     }
 
     git add -A
-    $commitMsg = "v${Version}: Release Quiet Admin for WP v${Version}"
+    $commitMsg = "v${Version}: Release Quiet Admin for WordPress v${Version}"
     git commit -m $commitMsg
     git push origin main
 
@@ -172,7 +172,7 @@ if ($Publish) {
             git add -A
             $pubStatus = git status --porcelain
             if ($pubStatus) {
-                git commit -m "Release v${Version}: Quiet Admin for WP"
+                git commit -m "Release v${Version}: Quiet Admin for WordPress"
                 git push release HEAD:main
                 Write-Host "Synced public repo (release/main) to v$Version." -ForegroundColor Green
             }

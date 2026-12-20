@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       Quiet Admin for WP
+ * Plugin Name:       Quiet Admin for WordPress
  * Plugin URI:        https://github.com/remarkablepc/WP-Quiet-Admin
  * Description:       Intelligently silences noisy admin notices and groups them by priority into a clean, dedicated notification hub with snooze and pass-through controls.
  * Version:           1.1.12
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // Prevent duplicate activation collision if another copy or folder of WP Quiet Admin is already active.
 if ( defined( 'WP_QUIET_ADMIN_VERSION' ) || class_exists( 'WP_Quiet_Admin', false ) || function_exists( 'wp_quiet_admin' ) ) {
 	add_action( 'admin_notices', function() {
-		echo '<div class="notice notice-warning is-dismissible"><p><strong>' . esc_html__( 'Quiet Admin for WP:', 'wp-quiet-admin' ) . '</strong> ' . esc_html__( 'Another copy or folder of Quiet Admin for WP is already active. Please deactivate the existing version before activating this one.', 'wp-quiet-admin' ) . '</p></div>';
+		echo '<div class="notice notice-warning is-dismissible"><p><strong>' . esc_html__( 'Quiet Admin for WordPress:', 'wp-quiet-admin' ) . '</strong> ' . esc_html__( 'Another copy or folder of Quiet Admin for WordPress is already active. Please deactivate the existing version before activating this one.', 'wp-quiet-admin' ) . '</p></div>';
 	} );
 	return;
 }
@@ -358,7 +358,7 @@ final class WP_Quiet_Admin {
 
 if ( ! function_exists( 'wp_quiet_admin' ) ) {
 /**
- * Initialize Quiet Admin for WP.
+ * Initialize Quiet Admin for WordPress.
  * Bails immediately on public logged-out visitor requests for zero frontend overhead.
  */
 function wp_quiet_admin() {

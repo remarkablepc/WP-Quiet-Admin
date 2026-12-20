@@ -1,4 +1,4 @@
-=== Quiet Admin for WP ===
+=== Quiet Admin for WordPress ===
 Contributors: remarkablepc, jdavidhewitt
 Tags: admin notices, quiet admin, notice manager, snooze notices, clean admin, disable notices, notification center
 Requires at least: 5.8
@@ -14,9 +14,9 @@ Tame the noisy WordPress dashboard by triaging admin notices by priority into a 
 
 Tired of the endless barrage of *"Leave us a 5-star review"*, *"Upgrade to Pro for 40% off"*, and aggressive upsell banners cluttering every single page of your WordPress admin?
 
-**Quiet Admin for WP** brings peace, focus, and productivity back to your WordPress dashboard.
+**Quiet Admin for WordPress** brings peace, focus, and productivity back to your WordPress dashboard.
 
-Instead of crudely hiding all notices with CSS (which can dangerously bury vital security and fatal database alerts), Quiet Admin for WP uses PHP callback attribution to identify the exact plugin behind each notice and starts with a lightweight, WordPress-native 1-tab inbox sorted by urgency:
+Instead of crudely hiding all notices with CSS (which can dangerously bury vital security and fatal database alerts), Quiet Admin for WordPress uses PHP callback attribution to identify the exact plugin behind each notice and starts with a lightweight, WordPress-native 1-tab inbox sorted by urgency:
 
 * **Core-Adjacent 2-Tab Layout:** `Notices` | `Settings & Modules`. Notices are grouped by plugin, ordered by highest urgency (Critical, Warnings & Updates, WordPress Core, Reviews & Promos), with native WordPress filter links and quiet `Snoozed` / `Dismissed` views that stay hidden when empty.
 * **Admin Bar-First:** A single severity-colored count pill (Red, Yellow, Blue, Green) with the top 5 notices and a quick dismiss button right in the dropdown.
@@ -34,7 +34,7 @@ Need to triage multiple notices at once? Select notice checkboxes to reveal a bu
 Busy working on your site and can't address a notice right now? Enable the Snooze Scheduler module to snooze individual notices or selected batches for Tomorrow, 1 Week, 1 Month, or a custom date. Snoozed notices move to the `Snoozed` view and leave badge counts until their wake-up date arrives.
 
 ### Guaranteed Safety Pass-Through
-Unlike blunt notice hiders, Quiet Admin for WP keeps Critical/Red notices and WordPress Core alerts visible on live administrative screens by default, ensuring you never miss a site-breaking issue or security update while on the job.
+Unlike blunt notice hiders, Quiet Admin for WordPress keeps Critical/Red notices and WordPress Core alerts visible on live administrative screens by default, ensuring you never miss a site-breaking issue or security update while on the job.
 
 ### Severity-Colored Admin Bar Badge
 One count badge in the top Admin Toolbar, colored by the most urgent active notice: red for Critical, yellow for Warnings & Updates, blue for WordPress Core, green when only reviews and promos remain.
@@ -54,7 +54,7 @@ Take complete control over notice sources. Every plugin group includes "Show in 
 == Frequently Asked Questions ==
 
 = Will this hide critical errors or security warnings? =
-No. By default, Quiet Admin for WP has Critical Pass-Through enabled. Any high-priority notices (such as fatal errors, security alerts, or database warnings) will continue to display on standard admin pages so you can resolve them immediately. Furthermore, active critical notices and snoozed notices are permanently preserved and never auto-purged by the retention cleanup.
+No. By default, Quiet Admin for WordPress has Critical Pass-Through enabled. Any high-priority notices (such as fatal errors, security alerts, or database warnings) will continue to display on standard admin pages so you can resolve them immediately. Furthermore, active critical notices and snoozed notices are permanently preserved and never auto-purged by the retention cleanup.
 
 = How does the Snooze feature work? =
 Enable the Snooze Scheduler module in Settings & Modules. Then click "Snooze" on any notice (or select several with checkboxes) and choose Tomorrow, 1 Week, 1 Month, or Pick a Date. Snoozed notices move to the `Snoozed` view on the Notices screen and automatically return when their wake-up date arrives.
@@ -65,26 +65,26 @@ When you set a plugin to "Show in Admin" (from its plugin group on the Notices s
 = Can I mute a spammy plugin without missing critical errors? =
 Yes. Clicking "Mute Non-Critical" on a plugin group (or selecting "Mute Non-Critical" in Settings) silences its promotional, informational, and warning notices across the dashboard while never blocking genuine Critical/Fatal alerts.
 
-= Why doesn't Quiet Admin for WP delete ads and sidebar cards inside plugin settings pages? =
-It is tempting to think: "If it looks like an ad, why doesn't Quiet Admin for WP delete it?"
+= Why doesn't Quiet Admin for WordPress delete ads and sidebar cards inside plugin settings pages? =
+It is tempting to think: "If it looks like an ad, why doesn't Quiet Admin for WordPress delete it?"
 
 There is a vital architectural reason why reputable notice managers never blindly scrape or delete elements from inside other plugins' settings bodies.
 
-If Quiet Admin for WP started injecting aggressive DOM scrapers to delete sidebars or layout containers from third-party settings pages, it would inevitably cause catastrophic layout breakage: collapsing responsive grids, deleting license key activation boxes, removing legitimate support links, hiding save buttons, and breaking JavaScript event handlers.
+If Quiet Admin for WordPress started injecting aggressive DOM scrapers to delete sidebars or layout containers from third-party settings pages, it would inevitably cause catastrophic layout breakage: collapsing responsive grids, deleting license key activation boxes, removing legitimate support links, hiding save buttons, and breaking JavaScript event handlers.
 
-Quiet Admin for WP is engineered as a safe, respectful traffic controller for the WordPress notification bus. It silences the floating banners that interrupt your workflow across the dashboard without tampering with the internal anatomy of third-party plugin screens.
+Quiet Admin for WordPress is engineered as a safe, respectful traffic controller for the WordPress notification bus. It silences the floating banners that interrupt your workflow across the dashboard without tampering with the internal anatomy of third-party plugin screens.
 
 = How does the Undo feature work? =
 When you dismiss or snooze a notice (or batch of notices), an Undo toast appears with a keyboard shortcut reminder (Ctrl+Z or Cmd+Z). You can also open the `Dismissed` or `Snoozed` views on the Notices screen anytime to restore or wake up notices.
 
 = How do updates work? =
-Quiet Admin for WP checks its GitHub releases every 12 hours. Use "Check for updates" on the Plugins screen to check immediately; if a new version exists, you'll get an "Update Now" button right away.
+Quiet Admin for WordPress checks its GitHub releases every 12 hours. Use "Check for updates" on the Plugins screen to check immediately; if a new version exists, you'll get an "Update Now" button right away.
 
-= Is Quiet Admin for WP open source? =
-Yes. Quiet Admin for WP is free and open-source software by RemarkablePC / David Hewitt licensed under the GNU General Public License version 2 or later.
+= Is Quiet Admin for WordPress open source? =
+Yes. Quiet Admin for WordPress is free and open-source software by RemarkablePC / David Hewitt licensed under the GNU General Public License version 2 or later.
 
-= Where can I get help or discuss Quiet Admin for WP? =
-Peer-to-peer discussions, questions, and feature ideas are hosted on our GitHub Discussions forum at https://github.com/remarkablepc/WP-Quiet-Admin/discussions. Please note that Quiet Admin for WP is independent, free open-source software provided as-is without individual, one-on-one technical support. Community members are warmly encouraged to collaborate and help one another in the discussion forums.
+= Where can I get help or discuss Quiet Admin for WordPress? =
+Peer-to-peer discussions, questions, and feature ideas are hosted on our GitHub Discussions forum at https://github.com/remarkablepc/WP-Quiet-Admin/discussions. Please note that Quiet Admin for WordPress is independent, free open-source software provided as-is without individual, one-on-one technical support. Community members are warmly encouraged to collaborate and help one another in the discussion forums.
 
 == Screenshots ==
 
