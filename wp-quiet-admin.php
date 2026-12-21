@@ -7,7 +7,7 @@
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            RemarkablePC
- * Author URI:        https://github.com/remarkablepc
+ * Author URI:        https://remarkablepc.com/
  * Text Domain:       wp-quiet-admin
  * Domain Path:       /languages
  * License:           GPL v2 or later
@@ -342,14 +342,17 @@ final class WP_Quiet_Admin {
 	public function add_plugin_row_meta( $links, $file ) {
 		$links = is_array( $links ) ? $links : (array) $links;
 		if ( WP_QUIET_ADMIN_BASENAME === $file ) {
+			$sponsor_link = '<a href="' . esc_url( 'https://github.com/sponsors/remarkablepc?utm_source=wp-quiet-admin&utm_medium=plugin-row-meta&utm_campaign=sponsor' ) . '" target="_blank" rel="noopener noreferrer" style="color: #ea4aaa; font-weight: 600;"><span class="dashicons dashicons-heart" style="font-size: 14px; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px;"></span>' . esc_html__( 'Sponsor on GitHub', 'wp-quiet-admin' ) . '</a>';
+			$paypal_link  = '<a href="' . esc_url( 'https://www.paypal.com/ncp/payment/EKH76RTYHH24S?utm_source=wp-quiet-admin&utm_medium=plugin-row-meta&utm_campaign=donate' ) . '" target="_blank" rel="noopener noreferrer" style="color: #0070ba; font-weight: 600;"><span class="dashicons dashicons-money-alt" style="font-size: 14px; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px;"></span>' . esc_html__( 'Donate via PayPal / Venmo', 'wp-quiet-admin' ) . '</a>';
+
+			$links[] = $sponsor_link;
+			$links[] = $paypal_link;
+
 			$has_update = ( isset( $this->updater ) && $this->updater instanceof WP_Quiet_Admin_Updater ) && (bool) $this->updater->is_update_available();
 			if ( ! $has_update ) {
 				$nonce   = wp_create_nonce( 'wp_quiet_admin_check_updates' );
 				$links[] = '<a href="#" class="qa-check-updates-link" data-nonce="' . esc_attr( $nonce ) . '">' . esc_html__( 'Check for updates', 'wp-quiet-admin' ) . '</a>';
 			}
-
-			$links[] = '<a href="' . esc_url( 'https://github.com/sponsors/remarkablepc?utm_source=wp-quiet-admin&utm_medium=plugin-row-meta&utm_campaign=sponsor' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Sponsor', 'wp-quiet-admin' ) . '</a>';
-			$links[] = '<a href="' . esc_url( 'https://www.paypal.com/ncp/payment/EKH76RTYHH24S?utm_source=wp-quiet-admin&utm_medium=plugin-row-meta&utm_campaign=donate' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Donate', 'wp-quiet-admin' ) . '</a>';
 		}
 		return $links;
 	}

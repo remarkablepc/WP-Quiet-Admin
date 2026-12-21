@@ -204,7 +204,7 @@ wpqa_assert( '' === $detected['slug'], 'Does not misattribute "admin-" to Monste
 wpqa_assert( file_exists( __DIR__ . '/../assets/css/admin-bar.css' ), 'Lightweight admin-bar.css exists' );
 wpqa_assert( file_exists( __DIR__ . '/../assets/js/admin-global.js' ), 'Lightweight admin-global.js exists' );
 wpqa_assert( false !== strpos( $main_src, 'assets/css/admin-bar.css' ), 'Main plugin enqueues split admin-bar.css' );
-wpqa_assert( false !== strpos( $main_src, 'Plugin Name:       Quiet Admin for WP' ), 'Plugin display name updated to Quiet Admin for WP' );
+wpqa_assert( false !== strpos( $main_src, 'Plugin Name:       Quiet Admin for WordPress' ), 'Plugin display name updated to Quiet Admin for WordPress' );
 wpqa_assert( 'admin_bar' === $fresh_settings->get_menu_location(), 'Fresh install defaults menu_location to admin_bar' );
 wpqa_assert( true === $fresh_settings->show_in_admin_bar() && false === $fresh_settings->show_in_sidebar(), 'Default menu_location shows Admin Bar only (no duplicate sidebar badge)' );
 
