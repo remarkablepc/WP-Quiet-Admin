@@ -147,6 +147,21 @@ class WP_Quiet_Admin_Admin_Page {
 			exit;
 		}
 
+		// 2b. Dismiss notice-hiding plugin conflict alert for the current conflict signature
+		if ( ! empty( $_GET['qa_dismiss_conflict'] ) && isset( $_GET['page'] ) && 'wp-quiet-admin' === sanitize_key( wp_unslash( $_GET['page'] ) ) ) {
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_die( esc_html__( 'Unauthorized.', 'wp-quiet-admin' ) );
+			}
+			check_admin_referer( 'wp_quiet_admin_dismiss_conflict' );
+			$conflicts = self::detect_conflicting_notice_plugins();
+			if ( ! empty( $conflicts ) ) {
+				update_user_meta( get_current_user_id(), 'wp_quiet_admin_dismissed_conflict_sig', md5( implode( '|', $conflicts ) ) );
+			}
+			$redirect_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'all';
+			wp_safe_redirect( add_query_arg( array( 'page' => 'wp-quiet-admin', 'tab' => $redirect_tab ), admin_url( 'index.php' ) ) );
+			exit;
+		}
+
 		// 3. Standard settings form save
 		if ( ! isset( $_POST['wp_quiet_admin_settings_nonce'] ) ) {
 			return;
@@ -212,6 +227,94 @@ class WP_Quiet_Admin_Admin_Page {
 
 		wp_safe_redirect( add_query_arg( array( 'page' => 'wp-quiet-admin', 'tab' => 'settings', 'saved' => '1' ), admin_url( 'index.php' ) ) );
 		exit;
+	}
+
+	/**
+	 * Detect active plugins known to hide/strip WordPress admin notices.
+	 *
+	 * @param string[]|null $active_plugins Optional explicit list of active plugin basenames.
+	 * @return string[] Deduplicated, sorted display names of conflicting plugins.
+	 */
+	public static function detect_conflicting_notice_plugins( $active_plugins = null ) {
+		if ( null === $active_plugins ) {
+			$active_plugins = (array) get_option( 'active_plugins', array() );
+			if ( function_exists( 'is_multisite' ) && is_multisite() ) {
+				$network_plugins = array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) );
+				$active_plugins  = array_merge( $active_plugins, $network_plugins );
+			}
+		}
+
+		$known_conflicts = array(
+			'wp-toggle-suite/'               => 'WP ToggleSuite',
+			'admin-site-enhancements/'       => 'Admin and Site Enhancements (ASE)',
+			'admin-site-enhancements-pro/'   => 'Admin and Site Enhancements (ASE)',
+			'disable-admin-notices/'         => 'Disable Admin Notices Individually',
+			'hide-admin-notices/'            => 'Hide Admin Notices',
+			'admin-notices-manager/'         => 'Admin Notices Manager',
+		);
+
+		$found = array();
+		foreach ( $active_plugins as $plugin_file ) {
+			$plugin_file = ltrim( str_replace( '\\', '/', (string) $plugin_file ), '/' );
+			foreach ( $known_conflicts as $prefix => $label ) {
+				if ( 0 === strpos( $plugin_file, $prefix ) ) {
+					$found[ $label ] = $label;
+					break;
+				}
+			}
+		}
+
+		$result = array_values( $found );
+		sort( $result );
+		return $result;
+	}
+
+	/**
+	 * Render a compact, dismissible warning when another notice-hiding plugin is active.
+	 *
+	 * @param string $current_tab Active Quiet Admin tab slug.
+	 */
+	protected function render_conflict_notice( $current_tab = 'all' ) {
+		$conflicts = self::detect_conflicting_notice_plugins();
+		if ( empty( $conflicts ) ) {
+			return;
+		}
+
+		$sig       = md5( implode( '|', $conflicts ) );
+		$dismissed = get_user_meta( get_current_user_id(), 'wp_quiet_admin_dismissed_conflict_sig', true );
+		if ( $dismissed === $sig ) {
+			return;
+		}
+
+		$dismiss_url = wp_nonce_url(
+			add_query_arg(
+				array(
+					'page'                => 'wp-quiet-admin',
+					'tab'                 => $current_tab,
+					'qa_dismiss_conflict' => '1',
+				),
+				admin_url( 'index.php' )
+			),
+			'wp_quiet_admin_dismiss_conflict'
+		);
+		$names = implode( ', ', $conflicts );
+		?>
+		<div class="notice notice-warning inline" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;">
+			<p style="margin:0;">
+				<?php
+				printf(
+					/* translators: %s: comma-separated list of active notice-hiding plugin names */
+					wp_kses(
+						__( 'Notice-hiding plugin detected (<strong>%s</strong>). If its notice-hiding feature is turned on, notices may be stripped before Quiet Admin can capture them. Disable notice hiding in that plugin so Quiet Admin stays the sole notice hub.', 'wp-quiet-admin' ),
+						array( 'strong' => array() )
+					),
+					esc_html( $names )
+				);
+				?>
+			</p>
+			<a href="<?php echo esc_url( $dismiss_url ); ?>" class="button button-small"><?php esc_html_e( 'Dismiss', 'wp-quiet-admin' ); ?></a>
+		</div>
+		<?php
 	}
 
 	/**
@@ -298,6 +401,7 @@ class WP_Quiet_Admin_Admin_Page {
 					<p><?php esc_html_e( 'Settings saved successfully!', 'wp-quiet-admin' ); ?></p>
 				</div>
 			<?php endif; ?>
+			<?php $this->render_conflict_notice( $current_tab ); ?>
 			<?php if ( ! empty( $_GET['imported'] ) ) : ?>
 				<div class="notice notice-success is-dismissible inline">
 					<p><?php esc_html_e( 'Settings imported successfully! Whitelist rules and blacklist filters have been updated.', 'wp-quiet-admin' ); ?></p>

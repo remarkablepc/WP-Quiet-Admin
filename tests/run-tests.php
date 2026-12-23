@@ -525,6 +525,28 @@ wpqa_assert(
 	'Per-Plugin Notice Rules labels always include segment-normal, segment-whitelist, and segment-blacklist classes'
 );
 
+// 22. Silent notice-hiding plugin conflict auto-detector.
+require_once __DIR__ . '/../includes/class-admin-page.php';
+wpqa_assert(
+	array() === WP_Quiet_Admin_Admin_Page::detect_conflicting_notice_plugins( array() ),
+	'Conflict detector returns empty array when no plugins are active'
+);
+wpqa_assert(
+	array() === WP_Quiet_Admin_Admin_Page::detect_conflicting_notice_plugins( array( 'akismet/akismet.php', 'wp-quiet-admin/wp-quiet-admin.php' ) ),
+	'Conflict detector returns empty array for unrelated plugins'
+);
+wpqa_assert(
+	array( 'Admin and Site Enhancements (ASE)', 'WP ToggleSuite' ) === WP_Quiet_Admin_Admin_Page::detect_conflicting_notice_plugins(
+		array(
+			'wp-toggle-suite/wp-toggle-suite.php',
+			'admin-site-enhancements/admin-site-enhancements.php',
+			'admin-site-enhancements-pro/admin-site-enhancements-pro.php',
+			'akismet/akismet.php',
+		)
+	),
+	'Conflict detector identifies and deduplicates active notice-hiding plugins (WP ToggleSuite + ASE)'
+);
+
 if ( $failed > 0 ) {
 	fwrite( STDERR, "Tests failed: {$failed} failed, {$passed} passed.\n" );
 	exit( 1 );
