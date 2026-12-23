@@ -169,8 +169,14 @@ class WP_Quiet_Admin_Updater {
 				'new_version'   => $update['version'],
 				'url'           => $update['html_url'],
 				'package'       => $update['download_url'],
-				'icons'         => array(),
-				'banners'       => array(),
+				'icons'         => array(
+					'1x' => 'https://wp.remarkablepc.com/assets/wp-quiet-admin/icon-256x256.png',
+					'2x' => 'https://wp.remarkablepc.com/assets/wp-quiet-admin/icon-256x256.png',
+				),
+				'banners'       => array(
+					'low'  => 'https://wp.remarkablepc.com/assets/wp-quiet-admin/banner-772x250.png',
+					'high' => 'https://wp.remarkablepc.com/assets/wp-quiet-admin/banner-772x250.png',
+				),
 				'banners_rtl'   => array(),
 				'tested'        => get_bloginfo( 'version' ),
 				'requires_php'  => '7.4',

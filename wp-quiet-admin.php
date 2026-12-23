@@ -2,6 +2,7 @@
 /**
  * Plugin Name:       Quiet Admin for WordPress
  * Plugin URI:        https://github.com/remarkablepc/WP-Quiet-Admin
+ * Update URI:        https://github.com/remarkablepc/WP-Quiet-Admin
  * Description:       Intelligently silences noisy admin notices and groups them by priority into a clean, dedicated notification hub with snooze and pass-through controls.
  * Version:           1.1.12
  * Requires at least: 5.8
